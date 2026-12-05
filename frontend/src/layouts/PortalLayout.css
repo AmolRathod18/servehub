@@ -1,0 +1,227 @@
+.portal-admin.portal-admin {
+  min-height: 100vh;
+  background: #f3f7f5;
+  color: #172a2c;
+}
+
+.portal-admin .portal-admin__sidebar {
+  border-color: rgba(233, 246, 238, 0.1);
+  color: #f5faf6;
+  background: #062f33;
+}
+
+.portal-admin__logo-plate {
+  display: inline-flex;
+  width: 172px;
+  min-height: 43px;
+  align-items: center;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.portal-admin__logo-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.portal-admin__close {
+  color: rgba(240, 248, 243, 0.75);
+}
+
+.portal-admin__close:hover {
+  color: #fff;
+}
+
+.portal-admin .portal-admin__section-label {
+  color: #91b5a0;
+  font-size: 9px;
+}
+
+.portal-admin__nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  color: rgba(235, 246, 239, 0.7);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.portal-admin__nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.portal-admin__nav-link--active,
+.portal-admin__nav-link--active:hover {
+  color: #15362d;
+  background: #c4f27d;
+}
+
+.portal-admin .portal-admin__account {
+  border-color: rgba(233, 246, 238, 0.15);
+}
+
+.portal-admin .portal-admin__account .text-slate-400 {
+  color: #9ab5a5;
+}
+
+.portal-admin .portal-admin__avatar {
+  color: #174437;
+  background: #d7eddf;
+}
+
+.portal-admin .portal-admin__signout {
+  color: rgba(235, 246, 239, 0.72);
+}
+
+.portal-admin .portal-admin__signout:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.portal-admin .portal-admin__topbar {
+  border-color: #e2ebe5;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.portal-admin .portal-admin__topbar strong {
+  color: #183c36;
+}
+
+.portal-admin .portal-admin__menu-button {
+  color: #235a48;
+}
+
+.portal-admin .portal-admin__menu-button:hover {
+  background: #eaf4ed;
+}
+
+.portal-admin .portal-admin__main {
+  min-height: calc(100vh - 64px);
+}
+
+.portal-provider.portal-provider {
+  min-height: 100vh;
+  background: #f3f7f5;
+  color: #172a2c;
+}
+
+.portal-provider .portal-provider__sidebar {
+  border-color: rgba(233, 246, 238, 0.1);
+  color: #f5faf6;
+  background: #062f33;
+}
+
+.portal-provider__logo-plate {
+  display: inline-flex;
+  width: 172px;
+  min-height: 43px;
+  align-items: center;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.portal-provider__logo-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.portal-provider__close {
+  color: rgba(240, 248, 243, 0.75);
+}
+
+.portal-provider__close:hover {
+  color: #fff;
+}
+
+.portal-provider .portal-provider__section-label {
+  color: #91b5a0;
+  font-size: 9px;
+}
+
+.portal-provider__nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  color: rgba(235, 246, 239, 0.7);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.portal-provider__nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.portal-provider__nav-link--active,
+.portal-provider__nav-link--active:hover {
+  color: #15362d;
+  background: #c4f27d;
+}
+
+.portal-provider .portal-provider__sidebar-tip {
+  border: 1px solid rgba(233, 246, 238, 0.14);
+  color: #f3faf5;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.portal-provider__sidebar-tip > svg {
+  color: #c4f27d;
+}
+
+.portal-provider__sidebar-tip > p:last-child {
+  color: rgba(230, 243, 234, 0.68);
+}
+
+.portal-provider .portal-provider__account {
+  border-color: rgba(233, 246, 238, 0.15);
+}
+
+.portal-provider .portal-provider__account .text-slate-400 {
+  color: #9ab5a5;
+}
+
+.portal-provider .portal-provider__avatar {
+  color: #174437;
+  background: #d7eddf;
+}
+
+.portal-provider .portal-provider__signout {
+  color: rgba(235, 246, 239, 0.72);
+}
+
+.portal-provider .portal-provider__signout:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.portal-provider .portal-provider__topbar {
+  border-color: #e2ebe5;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.portal-provider .portal-provider__topbar strong {
+  color: #183c36;
+}
+
+.portal-provider .portal-provider__menu-button {
+  color: #235a48;
+}
+
+.portal-provider .portal-provider__menu-button:hover {
+  background: #eaf4ed;
+}
+
+.portal-provider .portal-provider__main {
+  min-height: calc(100vh - 64px);
+}

@@ -1,0 +1,102 @@
+{
+  "info": {
+    "_postman_id": "bea97f50-3c22-4d3d-893f-9f4360cb4323",
+    "name": "ServeHub API",
+    "description": "Provider onboarding and admin review API. Sign in, then copy the returned JWT into the token variable. Private document endpoints stream the file only to an authorized account.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "providerId", "value": "" },
+    { "key": "filename", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "API health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register provider",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jordan Lee\",\n  \"email\": \"jordan@example.com\",\n  \"password\": \"ReplaceWith8CharsOrMore\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) {", "  const body = pm.response.json();", "  pm.collectionVariables.set('token', body.token);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"jordan@example.com\",\n  \"password\": \"ReplaceWith8CharsOrMore\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        { "name": "Current account", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } }
+      ]
+    },
+    {
+      "name": "Provider",
+      "item": [
+        { "name": "Get my profile", "request": { "method": "GET", "url": "{{baseUrl}}/providers/me" } },
+        {
+          "name": "Save profile draft",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+1 555 0100\",\n  \"address\": \"12 Example Street\",\n  \"city\": \"Springfield\",\n  \"state\": \"CA\",\n  \"serviceCategories\": [\"Cleaning\"],\n  \"skills\": [\"Deep cleaning\"],\n  \"experience\": 3,\n  \"description\": \"Experienced service professional.\",\n  \"serviceLocation\": \"Springfield\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/providers/me"
+          }
+        },
+        {
+          "name": "Upload profile photo or identity document",
+          "request": {
+            "method": "POST",
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "profilePhoto", "type": "file", "src": "" },
+              { "key": "documents", "type": "file", "src": "" }
+            ] },
+            "url": "{{baseUrl}}/providers/upload",
+            "description": "Choose either or both file fields; profilePhoto accepts images, documents accepts supported image or PDF files."
+          }
+        },
+        { "name": "Submit application", "request": { "method": "POST", "url": "{{baseUrl}}/providers/submit" } },
+        { "name": "Application status", "request": { "method": "GET", "url": "{{baseUrl}}/providers/status" } },
+        { "name": "View my private file", "request": { "method": "GET", "url": "{{baseUrl}}/providers/files/{{filename}}" } }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Dashboard statistics", "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard/stats" } },
+        { "name": "List, search, filter and paginate providers", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/admin/providers?page=1&limit=10&search=&status=Pending&category=", "host": ["{{baseUrl}}"], "path": ["admin", "providers"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }, { "key": "search", "value": "" }, { "key": "status", "value": "Pending" }, { "key": "category", "value": "" }] } } },
+        { "name": "Provider details", "request": { "method": "GET", "url": "{{baseUrl}}/admin/providers/{{providerId}}" } },
+        { "name": "View provider private file", "request": { "method": "GET", "url": "{{baseUrl}}/admin/providers/{{providerId}}/files/{{filename}}" } },
+        { "name": "Approve pending application", "request": { "method": "PATCH", "url": "{{baseUrl}}/admin/providers/{{providerId}}/approve" } },
+        {
+          "name": "Reject pending application",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"remarks\": \"Please provide a clearer identity document.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/admin/providers/{{providerId}}/reject"
+          }
+        }
+      ]
+    }
+  ]
+}

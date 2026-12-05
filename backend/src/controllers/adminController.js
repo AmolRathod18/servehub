@@ -1,0 +1,99 @@
+import Provider, { SERVICE_CATEGORIES } from "../models/Provider.js";
+import User from "../models/User.js";
+import { getSubmissionIssues } from "../services/applicationService.js";
+
+export async function getStats(_req, res, next) {
+  try {
+    const [total, statuses] = await Promise.all([
+      Provider.countDocuments(),
+      Provider.aggregate([{ $group: { _id: "$applicationStatus", count: { $sum: 1 } } }])
+    ]);
+    const counts = Object.fromEntries(statuses.map(({ _id, count }) => [_id, count]));
+    res.json({
+      totalProviders: total,
+      pendingApplications: counts.Pending || 0,
+      approvedProviders: counts.Approved || 0,
+      rejectedApplications: counts.Rejected || 0,
+      draftProfiles: counts.Draft || 0
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listProviders(req, res, next) {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
+    const filter = {};
+    if (req.query.status && !["Draft", "Pending", "Approved", "Rejected"].includes(req.query.status)) {
+      return res.status(400).json({ message: "Invalid application status filter" });
+    }
+    if (req.query.category && !SERVICE_CATEGORIES.includes(req.query.category)) {
+      return res.status(400).json({ message: "Invalid service category filter" });
+    }
+    if (req.query.status) filter.applicationStatus = req.query.status;
+    if (req.query.category) filter.serviceCategories = req.query.category;
+    const search = String(req.query.search || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const userFilter = search
+      ? { $or: [{ name: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }] }
+      : null;
+    const matchingUsers = userFilter ? await User.find(userFilter).select("_id") : null;
+    if (matchingUsers) filter.userId = { $in: matchingUsers.map((user) => user._id) };
+
+    const [providers, total] = await Promise.all([
+      Provider.find(filter).populate("userId", "name email").populate("reviewedBy", "name email")
+        .sort({ submittedAt: -1, updatedAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Provider.countDocuments(filter)
+    ]);
+    res.json({ providers, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getProvider(req, res, next) {
+  try {
+    const provider = await Provider.findById(req.params.id)
+      .populate("userId", "name email createdAt")
+      .populate("reviewedBy", "name email");
+    if (!provider) return res.status(404).json({ message: "Provider not found" });
+    res.json({ provider });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function approveProvider(req, res, next) {
+  try {
+    const provider = await Provider.findById(req.params.id);
+    if (!provider) return res.status(404).json({ message: "Provider not found" });
+    if (provider.applicationStatus !== "Pending") return res.status(409).json({ message: "Only pending applications can be approved" });
+    const issues = getSubmissionIssues(provider);
+    if (issues.length) return res.status(400).json({ message: "Application is incomplete", errors: issues });
+    provider.applicationStatus = "Approved";
+    provider.rejectionRemarks = "";
+    provider.reviewedAt = new Date();
+    provider.reviewedBy = req.user.id;
+    await provider.save();
+    res.json({ provider });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function rejectProvider(req, res, next) {
+  try {
+    const provider = await Provider.findById(req.params.id);
+    if (!provider) return res.status(404).json({ message: "Provider not found" });
+    if (provider.applicationStatus !== "Pending") return res.status(409).json({ message: "Only pending applications can be rejected" });
+    provider.applicationStatus = "Rejected";
+    provider.rejectionRemarks = req.body.remarks.trim();
+    provider.reviewedAt = new Date();
+    provider.reviewedBy = req.user.id;
+    await provider.save();
+    res.json({ provider });
+  } catch (error) {
+    next(error);
+  }
+}
