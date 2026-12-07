@@ -11,6 +11,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isAdminLogin = location.pathname === "/admin/login";
   const [busy, setBusy] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm();
 
@@ -39,15 +40,23 @@ export default function LoginPage() {
         </Link>
 
         <div className="sh-login__story-copy">
-          <p className="sh-login__eyebrow"><span /> Your provider portal awaits</p>
-          <h1 id="login-story-title">Your next opportunity is <span>just around the corner.</span></h1>
+          <p className="sh-login__eyebrow"><span /> {isAdminLogin ? "Secure administrator access" : "Your provider portal awaits"}</p>
+          <h1 id="login-story-title">{isAdminLogin ? <>Review applications with <span>confidence and care.</span></> : <>Your next opportunity is <span>just around the corner.</span></>}</h1>
           <p className="sh-login__story-description">
-            Sign in to manage your professional profile, keep track of your application and continue your ServeHub journey.
+            {isAdminLogin
+              ? "Sign in to review provider applications, verify documents and manage decisions."
+              : "Sign in to manage your professional profile, keep track of your application and continue your ServeHub journey."}
           </p>
           <ul className="sh-login__benefits">
-            <li><Check size={15} /> Your profile and service details</li>
-            <li><Check size={15} /> Application status and review notes</li>
-            <li><Check size={15} /> A private space for verification documents</li>
+            {isAdminLogin ? <>
+              <li><Check size={15} /> Review provider profiles and submissions</li>
+              <li><Check size={15} /> Verify documents securely</li>
+              <li><Check size={15} /> Record clear approval decisions</li>
+            </> : <>
+              <li><Check size={15} /> Your profile and service details</li>
+              <li><Check size={15} /> Application status and review notes</li>
+              <li><Check size={15} /> A private space for verification documents</li>
+            </>}
           </ul>
         </div>
 
@@ -72,9 +81,9 @@ export default function LoginPage() {
           <Link to="/" className="sh-login__back"><ArrowLeft size={16} /> Back to home</Link>
           <div className="sh-login__form-heading">
             <span className="sh-login__form-icon"><LockKeyhole size={21} /></span>
-            <p className="sh-login__form-eyebrow">Your ServeHub account</p>
-            <h2 id="login-form-title">Welcome back.</h2>
-            <p>Sign in to continue to your provider workspace.</p>
+            <p className="sh-login__form-eyebrow">{isAdminLogin ? "Administrator account" : "Your ServeHub account"}</p>
+            <h2 id="login-form-title">{isAdminLogin ? "Admin sign in." : "Welcome back."}</h2>
+            <p>{isAdminLogin ? "Sign in to continue to the admin dashboard." : "Sign in to continue to your provider workspace."}</p>
           </div>
 
           <form onSubmit={handleSubmit(submit)} className="sh-login__form">
@@ -112,7 +121,8 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="sh-login__signup">New to ServeHub? <Link to="/register">Create an account <ArrowUpRight size={13} /></Link></p>
+          {!isAdminLogin && <p className="sh-login__signup">New to ServeHub? <Link to="/register">Create an account <ArrowUpRight size={13} /></Link></p>}
+          {isAdminLogin && <p className="sh-login__signup">Provider? <Link to="/login">Sign in to your provider account <ArrowUpRight size={13} /></Link></p>}
           <p className="sh-login__form-privacy"><LockKeyhole size={13} /> Your account is protected with secure sign-in.</p>
         </div>
       </section>

@@ -1,12 +1,17 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import Provider from "../models/Provider.js";
+import Provider, { DOCUMENT_TYPES } from "../models/Provider.js";
+import ServiceCategory from "../models/ServiceCategory.js";
 import { uploadDirectory } from "../middleware/upload.js";
-import { getSubmissionIssues, serializeFile } from "../services/applicationService.js";
+import {
+  canSubmitApplication,
+  getSubmissionIssues,
+  isProfileEditable,
+  serializeFile
+} from "../services/applicationService.js";
 
-const editableStatuses = ["Draft", "Rejected"];
 const allowedProfileFields = [
-  "phone", "address", "city", "state", "serviceCategories", "skills", "experience",
+  "phone", "dateOfBirth", "address", "country", "city", "state", "serviceCategories", "skills", "experience",
   "workExperience", "description", "serviceLocation"
 ];
 
@@ -32,8 +37,21 @@ export async function getMyProfile(req, res, next) {
 export async function updateMyProfile(req, res, next) {
   try {
     const provider = await findMine(req.user.id);
-    if (!editableStatuses.includes(provider.applicationStatus)) {
+    if (!isProfileEditable(provider.applicationStatus)) {
       return res.status(409).json({ message: "This application cannot be edited in its current status" });
+    }
+    if (Array.isArray(req.body.serviceCategories)) {
+      const activeCategories = await ServiceCategory.find({
+        name: { $in: req.body.serviceCategories },
+        active: true
+      }).select("name");
+      const allowedCategories = new Set([
+        ...activeCategories.map(({ name }) => name),
+        ...provider.serviceCategories
+      ]);
+      if (req.body.serviceCategories.some((category) => !allowedCategories.has(category))) {
+        return res.status(400).json({ message: "Choose an active service category" });
+      }
     }
     for (const field of allowedProfileFields) {
       if (Object.hasOwn(req.body, field)) provider[field] = req.body[field];
@@ -45,17 +63,37 @@ export async function updateMyProfile(req, res, next) {
   }
 }
 
+export async function updatePublicListing(req, res, next) {
+  try {
+    const provider = await findMine(req.user.id);
+    provider.publicListingEnabled = req.body.enabled;
+    if (!provider.publicListingEnabled) provider.isFeatured = false;
+    await provider.save();
+    res.json({
+      publicListingEnabled: provider.publicListingEnabled,
+      applicationStatus: provider.applicationStatus
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function uploadFiles(req, res, next) {
   try {
     const provider = await findMine(req.user.id);
     const incomingFiles = (req.files?.profilePhoto || []).concat(req.files?.documents || []);
     if (!incomingFiles.length) return res.status(400).json({ message: "Choose a profile photo or identity document to upload" });
-    if (!editableStatuses.includes(provider.applicationStatus)) {
+    if (!isProfileEditable(provider.applicationStatus)) {
       await Promise.all(incomingFiles.map((file) => fs.unlink(file.path)));
       return res.status(409).json({ message: "Files cannot be changed in this application status" });
     }
     const photo = req.files?.profilePhoto?.[0];
     const documents = req.files?.documents || [];
+    const documentType = req.body.documentType || "identity";
+    if (documents.length && !DOCUMENT_TYPES.includes(documentType)) {
+      await Promise.all(incomingFiles.map((file) => fs.unlink(file.path)));
+      return res.status(400).json({ message: "Choose a valid document type" });
+    }
     if (provider.documents.length + documents.length > 4) {
       await Promise.all(incomingFiles.map((file) => fs.unlink(file.path)));
       return res.status(400).json({ message: "You can upload a maximum of four identity documents" });
@@ -67,7 +105,7 @@ export async function uploadFiles(req, res, next) {
       }
       const previousPhoto = provider.profilePhoto?.filename;
       provider.profilePhoto = serializeFile(photo);
-      for (const file of documents) provider.documents.push(serializeFile(file));
+      for (const file of documents) provider.documents.push(serializeFile(file, documentType));
       try {
         await provider.save();
       } catch (error) {
@@ -77,7 +115,7 @@ export async function uploadFiles(req, res, next) {
       if (previousPhoto) await fs.unlink(path.join(uploadDirectory, previousPhoto)).catch(() => {});
       return res.status(201).json({ profilePhoto: provider.profilePhoto, documents: provider.documents });
     }
-    for (const file of documents) provider.documents.push(serializeFile(file));
+    for (const file of documents) provider.documents.push(serializeFile(file, documentType));
     try {
       await provider.save();
     } catch (error) {
@@ -117,7 +155,7 @@ export async function getPrivateFile(req, res, next) {
 export async function submitApplication(req, res, next) {
   try {
     const provider = await findMine(req.user.id);
-    if (!editableStatuses.includes(provider.applicationStatus)) {
+    if (!canSubmitApplication(provider.applicationStatus)) {
       return res.status(409).json({ message: "This application cannot be submitted in its current status" });
     }
     const issues = getSubmissionIssues(provider);

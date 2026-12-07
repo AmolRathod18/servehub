@@ -1,11 +1,23 @@
 const requiredProfileFields = [
   ["phone", "Phone number"],
   ["address", "Address"],
+  ["country", "Country"],
   ["city", "City"],
   ["state", "State"],
   ["description", "Professional description"],
   ["serviceLocation", "Service location"]
 ];
+
+const editableStatuses = new Set(["Draft", "Pending", "Rejected"]);
+const submittableStatuses = new Set(["Draft", "Rejected"]);
+
+export function isProfileEditable(status) {
+  return editableStatuses.has(status);
+}
+
+export function canSubmitApplication(status) {
+  return submittableStatuses.has(status);
+}
 
 export function getSubmissionIssues(provider) {
   const issues = requiredProfileFields
@@ -14,16 +26,19 @@ export function getSubmissionIssues(provider) {
   if (!provider.serviceCategories.length) issues.push("Select at least one service category");
   if (!provider.skills.length) issues.push("Add at least one skill");
   if (!provider.profilePhoto) issues.push("Upload a profile photo");
-  if (!provider.documents.length) issues.push("Upload at least one identity document");
+  if (!provider.documents.some((document) => !document.documentType || document.documentType === "identity")) {
+    issues.push("Upload an identity proof document");
+  }
   return issues;
 }
 
-export function serializeFile(file) {
+export function serializeFile(file, documentType = "identity") {
   return {
     filename: file.filename,
     originalName: file.originalname,
     mimetype: file.mimetype,
     size: file.size,
+    documentType,
     uploadedAt: new Date()
   };
 }

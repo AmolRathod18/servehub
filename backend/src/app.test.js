@@ -28,3 +28,20 @@ test("provider and admin routes reject requests without a JWT", async (t) => {
   assert.equal(providerResponse.status, 401);
   assert.equal(adminResponse.status, 401);
 });
+
+test("provider registration requires a phone number before account creation", async (t) => {
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Jordan Lee",
+      email: "jordan@example.com",
+      password: "ReplaceWith8CharsOrMore"
+    })
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.ok(body.errors.some((error) => error.field === "phone"));
+});

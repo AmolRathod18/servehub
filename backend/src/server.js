@@ -1,6 +1,7 @@
 import "./config/env.js";
 import app from "./app.js";
 import { connectDatabase } from "./config/db.js";
+import { ensureDefaultCatalog } from "./services/catalogService.js";
 
 const port = Number(process.env.PORT) || 5000;
 
@@ -9,6 +10,7 @@ try {
     throw new Error("JWT_SECRET must be configured with at least 32 characters");
   }
   await connectDatabase();
+  await ensureDefaultCatalog();
   app.listen(port, () => console.log(`ServeHub API listening on http://localhost:${port}`));
 } catch (error) {
   console.error(`Startup failed: ${error.message}`);

@@ -6,48 +6,21 @@ import {
   BadgeCheck,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileCheck2,
   LockKeyhole,
-  Menu,
   ShieldCheck,
   Sparkles,
   UserRound,
-  X
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
+import api, { getErrorMessage } from "../services/api.js";
+import ServiceSearch from "../components/ServiceSearch.jsx";
+import { CategoryCard, EmptyCatalog, ProviderCard, ServiceCard } from "../components/PublicCatalogCards.jsx";
 import "./LandingPage.css";
-
-const services = [
-  {
-    name: "Home cleaning",
-    detail: "Make every space feel its best.",
-    image: "photo-1581578731548-c64695cc6952",
-    alt: "A professional preparing a clean, welcoming home",
-    className: "sh-service--cleaning"
-  },
-  {
-    name: "Electrical",
-    detail: "Skilled hands. Safer homes.",
-    image: "photo-1621905251918-48416bd8575a",
-    alt: "An electrical professional working on a home installation",
-    className: "sh-service--electrical"
-  },
-  {
-    name: "Beauty & wellness",
-    detail: "Care, craft and a personal touch.",
-    image: "photo-1522335789203-aabd1fc54bc9",
-    alt: "A beauty professional preparing tools for a client",
-    className: "sh-service--beauty"
-  },
-  {
-    name: "Plumbing",
-    detail: "Experience you can trust, one repair at a time.",
-    image: "photo-1607472586893-edb57bdc0e39",
-    alt: "A plumbing professional working with fittings and hand tools",
-    className: "sh-service--plumbing"
-  }
-];
 
 const steps = [
   {
@@ -123,33 +96,139 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
-function ServiceTile({ service, destination }) {
+function SpotlightCarousel({ services }) {
+  const carouselRef = useRef(null);
+
+  function move(direction) {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    const card = carousel.querySelector(".sh-catalog-service");
+    const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    carousel.scrollBy({ left: direction * distance, behavior });
+  }
+
   return (
-    <article className={`sh-service ${service.className}`}>
-      <Link to={destination} className="sh-service__link" aria-label={`Add ${service.name} to your ServeHub profile`}>
-        <img
-          src={`https://images.unsplash.com/${service.image}?auto=format&fit=crop&w=1200&q=82`}
-          alt={service.alt}
-          loading="lazy"
-          decoding="async"
-        />
-        <span className="sh-service__overlay" aria-hidden="true" />
-        <span className="sh-service__copy">
-          <span className="sh-service__eyebrow">A place for your craft</span>
-          <span className="sh-service__title">{service.name}</span>
-          <span className="sh-service__detail">{service.detail}</span>
-        </span>
-        <span className="sh-service__arrow" aria-hidden="true"><ArrowUpRight size={20} /></span>
-      </Link>
-    </article>
+    <div className="sh-spotlight">
+      <div className="sh-spotlight__controls">
+        <button type="button" aria-label="Previous featured service" disabled={services.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button>
+        <button type="button" aria-label="Next featured service" disabled={services.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button>
+      </div>
+      <div ref={carouselRef} className="sh-spotlight__track" aria-label="Featured service highlights">
+        {services.map((service) => <ServiceCard key={service.slug} service={service} />)}
+      </div>
+    </div>
+  );
+}
+
+function HeroCategoryCarousel({ categories }) {
+  const slides = categories.slice(0, 5);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const activeCategory = slides[activeIndex];
+
+  useEffect(() => {
+    if (slides.length < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % slides.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [paused, slides.length]);
+
+  function move(direction) {
+    setActiveIndex((current) => (current + direction + slides.length) % slides.length);
+  }
+
+  return (
+    <div
+      className="sh-hero-carousel"
+      role="region"
+      aria-label="Featured service categories"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+    >
+      <div className="sh-hero-carousel__frame">
+        {activeCategory ? (
+          <article className="sh-hero-carousel__slide" key={activeCategory.slug}>
+            <img src={activeCategory.imageUrl} alt={`${activeCategory.name} professional at work`} />
+            <div className="sh-hero-carousel__shade" aria-hidden="true" />
+            <div className="sh-hero-carousel__topline">
+              <span><span className="sh-mini-mark">S</span> SERVEHUB <i>/</i> SKILL SPOTLIGHT</span>
+              <span>{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
+            </div>
+            <div className="sh-hero-carousel__copy">
+              <p>Explore professional expertise</p>
+              <h2>{activeCategory.name}</h2>
+              <span>{activeCategory.description}</span>
+              <Link to={`/services/category/${activeCategory.slug}`}>Explore category <ArrowUpRight size={16} /></Link>
+            </div>
+          </article>
+        ) : (
+          <div className="sh-hero-carousel__fallback">
+            <ShieldCheck size={30} />
+            <span>YOUR PROFESSIONAL JOURNEY</span>
+            <strong>Build your profile.<br />Get a clear next step.</strong>
+            <small>ServeHub brings your skills, documents and application updates together.</small>
+          </div>
+        )}
+      </div>
+      {slides.length > 1 && (
+        <div className="sh-hero-carousel__controls">
+          <div className="sh-hero-carousel__indicators" aria-label="Choose a category image">
+            {slides.map((category, index) => (
+              <button
+                type="button"
+                key={category.slug}
+                aria-label={`Show ${category.name}`}
+                aria-current={index === activeIndex ? "true" : undefined}
+                onClick={() => setActiveIndex(index)}
+              />
+            ))}
+          </div>
+          <div className="sh-hero-carousel__arrows">
+            <button type="button" aria-label="Previous category image" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
+            <button type="button" aria-label="Next category image" onClick={() => move(1)}><ChevronRight size={18} /></button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
 export default function LandingPage() {
   const { user } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [catalogServices, setCatalogServices] = useState([]);
+  const [featuredProviders, setFeaturedProviders] = useState([]);
+  const [recentProviders, setRecentProviders] = useState([]);
+  const [catalogError, setCatalogError] = useState("");
   const destination = user ? (user.role === "admin" ? "/admin" : "/provider") : "/register";
   const ctaLabel = user ? "Go to your dashboard" : "Become a Provider";
+
+  useEffect(() => {
+    api.get("/public/categories")
+      .then(({ data }) => {
+        setCategories(data.categories);
+        setCatalogError("");
+      })
+      .catch((error) => {
+        setCatalogError(getErrorMessage(error));
+        toast.error(getErrorMessage(error));
+      });
+    api.get("/public/services", { params: { sort: "featured", limit: 6 } })
+      .then(({ data }) => setCatalogServices(data.services))
+      .catch((error) => toast.error(getErrorMessage(error)));
+    api.get("/public/providers", { params: { featured: true, limit: 3 } })
+      .then(({ data }) => setFeaturedProviders(data.providers))
+      .catch((error) => toast.error(getErrorMessage(error)));
+    api.get("/public/providers", { params: { sort: "newest", limit: 3 } })
+      .then(({ data }) => setRecentProviders(data.providers))
+      .catch((error) => toast.error(getErrorMessage(error)));
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -158,58 +237,8 @@ export default function LandingPage() {
     return () => { root.style.scrollBehavior = previousBehavior; };
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    function handleKeyDown(event) {
-      if (event.key === "Escape") setMenuOpen(false);
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [menuOpen]);
-
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
   return (
     <div className="landing-page">
-      <a className="sh-skip-link" href="#main-content">Skip to content</a>
-
-      <header id="top" className="sh-header">
-        <div className="sh-shell sh-header__inner">
-          <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>
-            <span className="sh-brand__plate">
-              <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
-            </span>
-            <span className="sh-brand__caption">Provider onboarding</span>
-          </Link>
-
-          <button
-            type="button"
-            className="sh-menu-toggle"
-            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={menuOpen}
-            aria-controls="primary-navigation"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
-
-          <nav id="primary-navigation" className={`sh-nav${menuOpen ? " sh-nav--open" : ""}`} aria-label="Main navigation">
-            <a href="#top" onClick={closeMenu}>Home</a>
-            <a href="#about" onClick={closeMenu}>About</a>
-            <a href="#services" onClick={closeMenu}>Services</a>
-            <a href="#how-it-works" onClick={closeMenu}>How It Works</a>
-            <Link to={user ? destination : "/login"} className="sh-nav__login" onClick={closeMenu}>
-              {user ? "Dashboard" : "Login"}
-            </Link>
-            <Link to={destination} className="sh-button sh-button--nav" onClick={closeMenu}>
-              {ctaLabel}<ArrowUpRight size={16} />
-            </Link>
-          </nav>
-        </div>
-      </header>
-
       <main id="main-content">
         <section className="sh-hero" aria-labelledby="hero-title">
           <div className="sh-hero__glow sh-hero__glow--one" aria-hidden="true" />
@@ -218,10 +247,11 @@ export default function LandingPage() {
             <div className="sh-hero__copy">
               <Reveal className="sh-hero__content">
                 <p className="sh-eyebrow sh-eyebrow--hero"><span /> A better beginning for your work</p>
-                <h1 id="hero-title">Your Skills.<br />Your Profile.<br /><span>Your Next Opportunity.</span></h1>
+                <h1 id="hero-title">Find Trusted Professionals.<br /><span>Build Your Future With ServeHub.</span></h1>
                 <p className="sh-hero__description">
-                  Join ServeHub, build your professional profile, showcase your expertise and get verified through a simple, transparent onboarding process.
+                  Explore service expertise and approved public profiles, then build your own professional profile through a clear onboarding and verification process.
                 </p>
+                <ServiceSearch />
                 <div className="sh-hero__actions">
                   <Link to={destination} className="sh-button sh-button--lime">
                     {ctaLabel}<ArrowUpRight size={17} />
@@ -237,50 +267,30 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            <div className="sh-hero__visual" aria-label="Illustration of the provider onboarding workspace">
-              <div className="sh-hero__visual-grid" aria-hidden="true" />
-              <div className="sh-hero__orbit sh-hero__orbit--outer" aria-hidden="true" />
-              <div className="sh-hero__orbit sh-hero__orbit--inner" aria-hidden="true" />
-              <div className="sh-profile-card">
-                <div className="sh-profile-card__top">
-                  <span className="sh-profile-card__brand"><span className="sh-mini-mark">S</span> SERVEHUB <span>/</span> YOUR PROFILE</span>
-                  <span className="sh-preview-label">PREVIEW</span>
-                </div>
-                <div className="sh-profile-card__person">
-                  <div className="sh-avatar"><UserRound size={25} /></div>
-                  <div>
-                    <span className="sh-profile-card__name">Your professional profile</span>
-                    <span className="sh-profile-card__role">Provider workspace</span>
-                  </div>
-                  <BadgeCheck className="sh-profile-card__badge" size={21} />
-                </div>
-                <div className="sh-profile-card__completion">
-                  <div><span>Profile completion</span><strong>82%</strong></div>
-                  <div className="sh-progress"><span /></div>
-                </div>
-                <div className="sh-profile-card__fields">
-                  <div><span>YOUR CATEGORY</span><strong>Home services</strong></div>
-                  <div><span>EXPERIENCE</span><strong>Skills &amp; experience</strong></div>
-                </div>
-                <div className="sh-profile-card__document">
-                  <span className="sh-document-icon"><FileCheck2 size={18} /></span>
-                  <span><strong>Verification documents</strong><small>Shared securely for review</small></span>
-                  <CheckCircle2 size={17} className="sh-document-check" />
-                </div>
-              </div>
-
-              <div className="sh-status-float">
-                <span className="sh-status-float__icon"><ShieldCheck size={17} /></span>
-                <span><small>APPLICATION STATUS</small><strong><i /> Under admin review</strong></span>
-              </div>
-              <div className="sh-review-float">
-                <span className="sh-review-float__icon"><Check size={16} /></span>
-                <span><strong>Clear next steps</strong><small>Track updates in your workspace</small></span>
-              </div>
-              <p className="sh-hero__visual-caption">One place to build your profile and follow your application.</p>
-            </div>
+            <HeroCategoryCarousel categories={categories} />
           </div>
           <a className="sh-hero__scroll" href="#services"><span>Scroll to explore</span><ArrowDown size={15} /></a>
+        </section>
+
+        <section className="sh-feature-banner" aria-label="The ServeHub provider journey">
+          <div className="sh-shell sh-feature-banner__inner">
+            <div className="sh-feature-banner__heading">
+              <p>The ServeHub difference</p>
+              <h2>One profile.<br />A clearer way forward.</h2>
+            </div>
+            <ol className="sh-feature-banner__steps">
+              {steps.map((step) => (
+                <li key={step.number}>
+                  <span>{step.number}</span>
+                  <div>
+                    <strong>{step.title}</strong>
+                    <small>{step.description}</small>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link to="/how-it-works">See how it works <ArrowUpRight size={17} /></Link>
+          </div>
         </section>
 
         <section id="services" className="sh-services sh-section" aria-labelledby="services-title">
@@ -296,16 +306,33 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            <div className="sh-services__grid">
-              {services.map((service, index) => (
-                <Reveal key={service.name} className={service.className} delay={index * 70}>
-                  <ServiceTile service={service} destination={destination} />
-                </Reveal>
-              ))}
-            </div>
+            {categories.length
+              ? <div className="sh-discovery__grid">{categories.map((category) => <CategoryCard key={category.slug} category={category} compact />)}</div>
+              : <EmptyCatalog title={catalogError ? "Categories couldn't be loaded" : "No service categories published yet"}>{catalogError || "Browse the service catalog while new categories are being prepared."}</EmptyCatalog>}
             <p className="sh-services__note"><ShieldCheck size={16} /> Applications are submitted for review by the ServeHub admin team.</p>
           </div>
         </section>
+
+        <section className="sh-public-section sh-public-section--muted" aria-labelledby="featured-services-title">
+          <div className="sh-shell">
+            <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">In the spotlight</p><h2 id="featured-services-title">Explore featured expertise.</h2></div><Link className="sh-inline-link" to="/services">Browse all services <ArrowRight size={16} /></Link></div>
+            {catalogServices.length ? <SpotlightCarousel services={catalogServices} /> : <EmptyCatalog title="No service highlights published yet">Browse categories to explore professional skills and profiles.</EmptyCatalog>}
+          </div>
+        </section>
+
+        {featuredProviders.length > 0 && <section className="sh-public-section" aria-labelledby="featured-professionals-title">
+          <div className="sh-shell">
+            <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">Featured public profiles</p><h2 id="featured-professionals-title">Approved professionals, in focus.</h2></div><Link className="sh-inline-link" to="/professionals">View directory <ArrowRight size={16} /></Link></div>
+            <div className="sh-professional-grid">{featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+          </div>
+        </section>}
+
+        {recentProviders.length > 0 && <section className="sh-public-section sh-public-section--muted" aria-labelledby="recent-professionals-title">
+          <div className="sh-shell">
+            <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">Recently approved</p><h2 id="recent-professionals-title">New professional profiles.</h2></div><Link className="sh-inline-link" to="/professionals?sort=newest">See all profiles <ArrowRight size={16} /></Link></div>
+            <div className="sh-professional-grid">{recentProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+          </div>
+        </section>}
 
         <section id="how-it-works" className="sh-journey sh-section" aria-labelledby="journey-title">
           <div className="sh-shell">
@@ -417,7 +444,19 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="contact" className="sh-final-cta sh-section" aria-labelledby="cta-title">
+        <section className="sh-public-section" aria-labelledby="faq-title">
+          <div className="sh-shell sh-faq">
+            <div><p className="sh-public-eyebrow">Good to know</p><h2 id="faq-title">A few common questions.</h2><p>Clear answers about discovery and provider onboarding.</p></div>
+            <div className="sh-faq__items">
+              <details><summary>Can I book a service through ServeHub?</summary><p>No. ServeHub is an onboarding and profile discovery portal. It does not provide appointment scheduling, orders or payments.</p></details>
+              <details><summary>Who can appear in the public professional directory?</summary><p>Only providers with an approved application who have enabled public listing can appear. Private contact details and verification documents are not shown.</p></details>
+              <details><summary>What happens after I submit my provider application?</summary><p>An administrator reviews your profile and documents. You can track the status in your workspace and update or resubmit a rejected application.</p></details>
+              <details><summary>Are service prices and ratings shown?</summary><p>Only catalog information explicitly configured by ServeHub is displayed. The current directory does not show ratings unless genuine review data is available.</p></details>
+            </div>
+          </div>
+        </section>
+
+        <section id="provider-cta" className="sh-final-cta sh-section" aria-labelledby="cta-title">
           <div className="sh-shell">
             <Reveal className="sh-final-cta__panel">
               <div className="sh-final-cta__glow" aria-hidden="true" />
@@ -433,47 +472,6 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-
-      <footer className="sh-footer">
-        <div className="sh-shell">
-          <div className="sh-footer__main">
-            <div className="sh-footer__brand">
-              <Link to="/" className="sh-brand sh-brand--footer" aria-label="ServeHub home">
-                <span className="sh-brand__plate">
-                  <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
-                </span>
-                <span className="sh-brand__caption">Provider onboarding</span>
-              </Link>
-              <p>A dedicated place to build your professional profile and follow your application through review.</p>
-            </div>
-            <div className="sh-footer__links">
-              <div>
-                <span className="sh-footer__label">Explore</span>
-                <a href="#about">About</a>
-                <a href="#services">Services</a>
-                <a href="#how-it-works">How It Works</a>
-                <a href="#verification">Verification</a>
-              </div>
-              <div>
-                <span className="sh-footer__label">Your account</span>
-                <Link to="/login">Login</Link>
-                <Link to="/register">Register</Link>
-                <a href="#contact">Contact</a>
-              </div>
-            </div>
-            <div className="sh-footer__cta">
-              <span className="sh-footer__label">Start with ServeHub</span>
-              <p>Bring your skills and experience into focus.</p>
-              <Link to={destination} className="sh-footer__cta-link">{ctaLabel}<ArrowUpRight size={15} /></Link>
-            </div>
-          </div>
-          <div className="sh-footer__bottom">
-            <span>© {new Date().getFullYear()} ServeHub. All rights reserved.</span>
-            <span className="sh-footer__bottom-note">Provider onboarding · Admin-reviewed applications</span>
-            <a href="#top">Back to top <ArrowUpRight size={14} /></a>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

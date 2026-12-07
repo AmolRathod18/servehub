@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Menu, ShieldCheck, Users, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, ShieldCheck, Tags, Users, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./PortalLayout.css";
 
@@ -11,7 +11,7 @@ export default function PortalLayout({ role }) {
   const admin = role === "admin";
   const portalClass = admin ? "portal-admin" : "portal-provider";
   const links = admin
-    ? [{ to: "/admin", label: "Overview", icon: LayoutDashboard }, { to: "/admin/providers", label: "Providers", icon: Users }]
+    ? [{ to: "/admin", label: "Overview", icon: LayoutDashboard }, { to: "/admin/providers", label: "Providers", icon: Users }, { to: "/admin/categories", label: "Categories", icon: Tags }]
     : [{ to: "/provider", label: "My application", icon: LayoutDashboard }];
 
   function signOut() {

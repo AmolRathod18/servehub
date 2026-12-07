@@ -17,7 +17,7 @@ export default function RegisterPage() {
   async function submit(values) {
     setBusy(true);
     try {
-      await createAccount({ name: values.name.trim(), email: values.email.trim(), password: values.password });
+      await createAccount({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), password: values.password });
       toast.success("Account created. Let's complete your profile.");
       navigate("/provider", { replace: true });
     } catch (error) { toast.error(getErrorMessage(error)); }
@@ -101,6 +101,24 @@ export default function RegisterPage() {
                 {...register("email", { required: "Email is required", pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" } })}
               />
               {errors.email && <span id="register-email-error" className="sh-register__error">{errors.email.message}</span>}
+            </label>
+
+            <label className="sh-register__field">
+              <span>Phone number</span>
+              <input
+                className="sh-register__input"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+1 555 0100"
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? "register-phone-error" : undefined}
+                {...register("phone", {
+                  required: "Phone number is required",
+                  minLength: { value: 7, message: "Enter a valid phone number" },
+                  maxLength: { value: 30, message: "Phone number is too long" }
+                })}
+              />
+              {errors.phone && <span id="register-phone-error" className="sh-register__error">{errors.phone.message}</span>}
             </label>
 
             <label className="sh-register__field">

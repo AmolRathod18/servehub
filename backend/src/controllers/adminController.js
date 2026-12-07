@@ -1,6 +1,8 @@
-import Provider, { SERVICE_CATEGORIES } from "../models/Provider.js";
+import Provider from "../models/Provider.js";
+import ServiceCategory from "../models/ServiceCategory.js";
 import User from "../models/User.js";
 import { getSubmissionIssues } from "../services/applicationService.js";
+import { buildLocationFilter } from "../services/providerQueryService.js";
 
 export async function getStats(_req, res, next) {
   try {
@@ -29,11 +31,19 @@ export async function listProviders(req, res, next) {
     if (req.query.status && !["Draft", "Pending", "Approved", "Rejected"].includes(req.query.status)) {
       return res.status(400).json({ message: "Invalid application status filter" });
     }
-    if (req.query.category && !SERVICE_CATEGORIES.includes(req.query.category)) {
-      return res.status(400).json({ message: "Invalid service category filter" });
+    const category = String(req.query.category || "").trim();
+    if (category) {
+      if (category.length > 80 || !(await ServiceCategory.exists({ name: category }))) {
+        return res.status(400).json({ message: "Invalid service category filter" });
+      }
+    }
+    const location = String(req.query.location || "").trim();
+    if (location.length > 100) {
+      return res.status(400).json({ message: "Location filter must be 100 characters or fewer" });
     }
     if (req.query.status) filter.applicationStatus = req.query.status;
-    if (req.query.category) filter.serviceCategories = req.query.category;
+    if (category) filter.serviceCategories = category;
+    Object.assign(filter, buildLocationFilter(location));
     const search = String(req.query.search || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const userFilter = search
       ? { $or: [{ name: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }] }
@@ -56,7 +66,8 @@ export async function getProvider(req, res, next) {
   try {
     const provider = await Provider.findById(req.params.id)
       .populate("userId", "name email createdAt")
-      .populate("reviewedBy", "name email");
+      .populate("reviewedBy", "name email")
+      .populate("reviewHistory.reviewedBy", "name email");
     if (!provider) return res.status(404).json({ message: "Provider not found" });
     res.json({ provider });
   } catch (error) {
@@ -75,6 +86,7 @@ export async function approveProvider(req, res, next) {
     provider.rejectionRemarks = "";
     provider.reviewedAt = new Date();
     provider.reviewedBy = req.user.id;
+    provider.reviewHistory.push({ action: "Approved", remarks: "", reviewedAt: provider.reviewedAt, reviewedBy: req.user.id });
     await provider.save();
     res.json({ provider });
   } catch (error) {
@@ -91,6 +103,12 @@ export async function rejectProvider(req, res, next) {
     provider.rejectionRemarks = req.body.remarks.trim();
     provider.reviewedAt = new Date();
     provider.reviewedBy = req.user.id;
+    provider.reviewHistory.push({
+      action: "Rejected",
+      remarks: provider.rejectionRemarks,
+      reviewedAt: provider.reviewedAt,
+      reviewedBy: req.user.id
+    });
     await provider.save();
     res.json({ provider });
   } catch (error) {

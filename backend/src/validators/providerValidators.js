@@ -1,13 +1,14 @@
 import { body } from "express-validator";
-import { SERVICE_CATEGORIES } from "../models/Provider.js";
 
 export const profileRules = [
   body("phone").optional().trim().isLength({ max: 30 }),
+  body("dateOfBirth").optional({ checkFalsy: true }).isISO8601().withMessage("Enter a valid date of birth"),
   body("address").optional().trim().isLength({ max: 300 }),
+  body("country").optional().trim().isLength({ max: 100 }),
   body("city").optional().trim().isLength({ max: 100 }),
   body("state").optional().trim().isLength({ max: 100 }),
   body("serviceCategories").optional().isArray().withMessage("Service categories must be a list"),
-  body("serviceCategories.*").optional().isIn(SERVICE_CATEGORIES).withMessage("Choose a valid service category"),
+  body("serviceCategories.*").optional().isString().trim().isLength({ min: 2, max: 80 }).withMessage("Choose a valid service category"),
   body("skills").optional().isArray().withMessage("Skills must be a list"),
   body("experience").optional().isInt({ min: 0, max: 80 }).withMessage("Experience must be between 0 and 80 years"),
   body("description").optional().trim().isLength({ max: 1500 }),

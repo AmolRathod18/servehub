@@ -19,7 +19,7 @@ export async function register(req, res, next) {
     if (await User.exists({ email })) return res.status(409).json({ message: "An account with this email already exists" });
     const passwordHash = await bcrypt.hash(req.body.password, 12);
     const user = await User.create({ name: req.body.name.trim(), email, passwordHash, role: "provider" });
-    await Provider.create({ userId: user.id });
+    await Provider.create({ userId: user.id, phone: req.body.phone.trim() });
     res.status(201).json({ token: createToken(user), user: userResponse(user) });
   } catch (error) {
     next(error);

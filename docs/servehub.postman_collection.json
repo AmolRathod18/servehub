@@ -23,6 +23,21 @@
       ]
     },
     {
+      "name": "Public discovery",
+      "auth": { "type": "noauth" },
+      "item": [
+        { "name": "List categories", "request": { "method": "GET", "url": "{{baseUrl}}/public/categories" } },
+        { "name": "Get category", "request": { "method": "GET", "url": "{{baseUrl}}/public/categories/home-cleaning" } },
+        { "name": "Search service catalog", "request": { "method": "GET", "url": "{{baseUrl}}/public/services?query=cleaning&category=home-cleaning&page=1&limit=12" } },
+        { "name": "Get service details", "request": { "method": "GET", "url": "{{baseUrl}}/public/services/home-cleaning-home-cleaning" } },
+        { "name": "Search suggestions", "request": { "method": "GET", "url": "{{baseUrl}}/public/search?q=cleaning" } },
+        { "name": "Search public locations", "request": { "method": "GET", "url": "{{baseUrl}}/public/locations?q=city" } },
+        { "name": "List approved opted-in profiles", "request": { "method": "GET", "url": "{{baseUrl}}/public/providers?category=home-cleaning&location=city&page=1&limit=12" } },
+        { "name": "Get public provider profile", "request": { "method": "GET", "url": "{{baseUrl}}/public/providers/{{providerId}}" } },
+        { "name": "Get public provider photo", "request": { "method": "GET", "url": "{{baseUrl}}/public/providers/{{providerId}}/photo" } }
+      ]
+    },
+    {
       "name": "Authentication",
       "item": [
         {
@@ -31,7 +46,7 @@
             "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jordan Lee\",\n  \"email\": \"jordan@example.com\",\n  \"password\": \"ReplaceWith8CharsOrMore\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jordan Lee\",\n  \"email\": \"jordan@example.com\",\n  \"phone\": \"+1 555 0100\",\n  \"password\": \"ReplaceWith8CharsOrMore\"\n}", "options": { "raw": { "language": "json" } } },
             "url": "{{baseUrl}}/auth/register"
           }
         },
@@ -58,7 +73,7 @@
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+1 555 0100\",\n  \"address\": \"12 Example Street\",\n  \"city\": \"Springfield\",\n  \"state\": \"CA\",\n  \"serviceCategories\": [\"Cleaning\"],\n  \"skills\": [\"Deep cleaning\"],\n  \"experience\": 3,\n  \"description\": \"Experienced service professional.\",\n  \"serviceLocation\": \"Springfield\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+1 555 0100\",\n  \"dateOfBirth\": \"1995-05-15\",\n  \"address\": \"12 Example Street\",\n  \"country\": \"United States\",\n  \"city\": \"Springfield\",\n  \"state\": \"CA\",\n  \"serviceCategories\": [\"Cleaning\"],\n  \"skills\": [\"Deep cleaning\"],\n  \"experience\": 3,\n  \"description\": \"Experienced service professional.\",\n  \"serviceLocation\": \"Springfield\"\n}", "options": { "raw": { "language": "json" } } },
             "url": "{{baseUrl}}/providers/me"
           }
         },
@@ -68,14 +83,24 @@
             "method": "POST",
             "body": { "mode": "formdata", "formdata": [
               { "key": "profilePhoto", "type": "file", "src": "" },
-              { "key": "documents", "type": "file", "src": "" }
+              { "key": "documents", "type": "file", "src": "" },
+              { "key": "documentType", "value": "identity", "type": "text" }
             ] },
             "url": "{{baseUrl}}/providers/upload",
-            "description": "Choose either or both file fields; profilePhoto accepts images, documents accepts supported image or PDF files."
+            "description": "Choose either or both file fields; profilePhoto accepts images, documents accepts supported image or PDF files. Set documentType to identity, address, or certificate before adding a document file."
           }
         },
         { "name": "Submit application", "request": { "method": "POST", "url": "{{baseUrl}}/providers/submit" } },
         { "name": "Application status", "request": { "method": "GET", "url": "{{baseUrl}}/providers/status" } },
+        {
+          "name": "Enable public listing",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"enabled\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/providers/me/public-listing"
+          }
+        },
         { "name": "View my private file", "request": { "method": "GET", "url": "{{baseUrl}}/providers/files/{{filename}}" } }
       ]
     },
@@ -83,7 +108,17 @@
       "name": "Admin",
       "item": [
         { "name": "Dashboard statistics", "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard/stats" } },
-        { "name": "List, search, filter and paginate providers", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/admin/providers?page=1&limit=10&search=&status=Pending&category=", "host": ["{{baseUrl}}"], "path": ["admin", "providers"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }, { "key": "search", "value": "" }, { "key": "status", "value": "Pending" }, { "key": "category", "value": "" }] } } },
+        { "name": "List service categories", "request": { "method": "GET", "url": "{{baseUrl}}/admin/categories" } },
+        {
+          "name": "Create service category",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Mobile Appliance Diagnostics\",\n  \"description\": \"Explore diagnostic skills and profiles from appliance service professionals.\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=82\",\n  \"featured\": false,\n  \"sortOrder\": 20\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/admin/categories"
+          }
+        },
+        { "name": "List, search, filter and paginate providers", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/admin/providers?page=1&limit=10&search=&status=Pending&category=&location=", "host": ["{{baseUrl}}"], "path": ["admin", "providers"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }, { "key": "search", "value": "" }, { "key": "status", "value": "Pending" }, { "key": "category", "value": "" }, { "key": "location", "value": "" }] } } },
         { "name": "Provider details", "request": { "method": "GET", "url": "{{baseUrl}}/admin/providers/{{providerId}}" } },
         { "name": "View provider private file", "request": { "method": "GET", "url": "{{baseUrl}}/admin/providers/{{providerId}}/files/{{filename}}" } },
         { "name": "Approve pending application", "request": { "method": "PATCH", "url": "{{baseUrl}}/admin/providers/{{providerId}}/approve" } },
@@ -94,6 +129,15 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"remarks\": \"Please provide a clearer identity document.\"\n}", "options": { "raw": { "language": "json" } } },
             "url": "{{baseUrl}}/admin/providers/{{providerId}}/reject"
+          }
+        },
+        {
+          "name": "Feature public profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"featured\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/admin/providers/{{providerId}}/feature"
           }
         }
       ]
