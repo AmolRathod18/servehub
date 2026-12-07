@@ -25,7 +25,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="sh-register">
+    <main id="main-content" className="sh-register">
       <section className="sh-register__story" aria-labelledby="register-story-title">
         <div className="sh-register__glow sh-register__glow--top" aria-hidden="true" />
         <div className="sh-register__glow sh-register__glow--bottom" aria-hidden="true" />

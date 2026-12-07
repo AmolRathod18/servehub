@@ -119,11 +119,13 @@
 
 .sh-nav {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: clamp(18px, 2.45vw, 34px);
+  gap: clamp(12px, 1.2vw, 17px);
   color: rgba(242, 249, 246, 0.78);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .sh-nav > a:not(.sh-button) {
@@ -153,8 +155,16 @@
   transform: scaleX(1);
 }
 
+.sh-nav > a[aria-current="page"]:not(.sh-button) {
+  color: var(--sh-white);
+}
+
+.sh-nav > a[aria-current="page"]:not(.sh-button)::after {
+  transform: scaleX(1);
+}
+
 .sh-nav__login {
-  margin-left: 4px;
+  margin-left: 0;
 }
 
 .sh-menu-toggle {
@@ -208,7 +218,7 @@
   padding-inline: 18px;
   color: var(--sh-forest) !important;
   background: var(--sh-lime);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .sh-button--nav:hover,
@@ -1986,7 +1996,7 @@
   }
 
   .sh-nav {
-    gap: 19px;
+    gap: 11px;
     font-size: 12px;
   }
 
@@ -2008,24 +2018,7 @@
   }
 }
 
-@media (max-width: 850px) {
-  .sh-shell {
-    width: calc(100% - 56px);
-  }
-
-  .sh-header__inner {
-    min-height: 72px;
-  }
-
-  .sh-brand__plate {
-    width: 174px;
-  }
-
-  .sh-brand__caption {
-    display: inline;
-    font-size: 8px;
-  }
-
+@media (max-width: 950px) {
   .sh-menu-toggle {
     display: inline-flex;
   }
@@ -2036,8 +2029,10 @@
     right: 0;
     left: 0;
     display: none;
+    max-height: calc(100dvh - 120px);
     align-items: stretch;
     gap: 0;
+    overflow-y: auto;
     padding: 13px 20px 20px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 16px;
@@ -2061,6 +2056,10 @@
     display: none;
   }
 
+  .sh-nav > a[aria-current="page"]:not(.sh-button) {
+    color: #304641;
+  }
+
   .sh-nav__login {
     margin-left: 0;
   }
@@ -2069,6 +2068,25 @@
     min-height: 46px;
     justify-content: space-between;
     margin-top: 14px;
+  }
+}
+
+@media (max-width: 850px) {
+  .sh-shell {
+    width: calc(100% - 56px);
+  }
+
+  .sh-header__inner {
+    min-height: 72px;
+  }
+
+  .sh-brand__plate {
+    width: 174px;
+  }
+
+  .sh-brand__caption {
+    display: inline;
+    font-size: 8px;
   }
 
   .sh-hero__inner {

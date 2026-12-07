@@ -28,7 +28,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="sh-login">
+    <main id="main-content" className="sh-login">
       <section className="sh-login__story" aria-labelledby="login-story-title">
         <div className="sh-login__glow sh-login__glow--top" aria-hidden="true" />
         <div className="sh-login__glow sh-login__glow--bottom" aria-hidden="true" />

@@ -126,7 +126,7 @@ docs/               API collection and demonstration plan
 docs/screenshots/   Public landing, login, and registration screenshots
 ```
 
-Public page routes: `/`, `/about`, `/services`, `/services/category/:categorySlug`, `/services/:serviceSlug`, `/professionals`, `/professionals/:providerId`, `/how-it-works`, `/become-a-provider`, `/contact`, `/privacy`, and `/terms`. Authentication routes remain `/login`, `/admin/login`, and `/register`; protected provider and admin workspaces remain `/provider` and `/admin`.
+Public page routes: `/`, `/about`, `/services`, `/categories`, `/services/category/:categorySlug`, `/services/:serviceSlug`, `/professionals`, `/professionals/:providerId`, `/how-it-works`, `/become-a-provider`, `/contact`, `/privacy`, and `/terms`. Authentication routes remain `/login`, `/admin/login`, and `/register`; protected provider and admin workspaces remain `/provider` and `/admin`.
 
 Screenshots: [Landing page](docs/screenshots/landing-page.png), [Login](docs/screenshots/login-page.png), and [Registration](docs/screenshots/registration-page.png).
 

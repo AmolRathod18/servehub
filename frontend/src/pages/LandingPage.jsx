@@ -303,6 +303,7 @@ export default function LandingPage() {
               <Reveal className="sh-section-heading__aside" delay={100}>
                 <p>Whatever your craft, create a profile that brings your services, experience and ambition together.</p>
                 <span>Choose your categories in your provider profile <ArrowDown size={15} /></span>
+                <Link className="sh-inline-link" to="/categories">Explore all categories <ArrowRight size={16} /></Link>
               </Reveal>
             </div>
 

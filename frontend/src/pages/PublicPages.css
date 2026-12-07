@@ -32,23 +32,18 @@
 
 .sh-header__top {
   display: flex;
-  min-height: 54px;
+  min-height: 60px;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
 }
 
 .sh-header__tools {
   display: grid;
-  width: min(840px, 100%);
+  width: min(760px, 100%);
   grid-template-columns: minmax(220px, 0.75fr) minmax(300px, 1.25fr);
   gap: 10px;
   margin: 8px auto 0;
-}
-
-.sh-nav__admin-login {
-  color: #638074 !important;
-  font-size: 11px !important;
 }
 
 .sh-location,

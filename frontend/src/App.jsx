@@ -7,6 +7,7 @@ import LandingPage from "./pages/LandingPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ServicesPage from "./pages/ServicesPage.jsx";
+import CategoriesPage from "./pages/CategoriesPage.jsx";
 import CategoryPage from "./pages/CategoryPage.jsx";
 import ServiceDetailPage from "./pages/ServiceDetailPage.jsx";
 import ProfessionalsPage from "./pages/ProfessionalsPage.jsx";
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/services/category/:categorySlug" element={<CategoryPage />} />
         <Route path="/services/:serviceSlug" element={<ServiceDetailPage />} />
         <Route path="/professionals" element={<ProfessionalsPage />} />
@@ -48,10 +50,10 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/admin/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
       <Route element={<RouteGuard role="provider" />}>
         <Route element={<PortalLayout role="provider" />}>
           <Route path="/provider" element={<ProviderDashboard />} />

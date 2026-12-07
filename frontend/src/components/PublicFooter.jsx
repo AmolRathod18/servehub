@@ -20,14 +20,15 @@ export default function PublicFooter() {
           <div className="sh-footer__links">
             <div>
               <span className="sh-footer__label">Explore</span>
-              <Link to="/about">About</Link>
+              <Link to="/about">About Us</Link>
               <Link to="/services">Services</Link>
+              <Link to="/categories">Categories</Link>
               <Link to="/how-it-works">How It Works</Link>
-              <Link to="/professionals">Verified professionals</Link>
+              <Link to="/professionals">Find Professionals</Link>
             </div>
             <div>
               <span className="sh-footer__label">Information</span>
-              <Link to="/contact">Contact</Link>
+              <Link to="/contact">Contact Us</Link>
               <Link to="/privacy">Privacy</Link>
               <Link to="/terms">Terms</Link>
             </div>

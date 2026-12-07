@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, LoaderCircle, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
-import { CategoryCard, EmptyCatalog, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import { EmptyCatalog, ServiceCard } from "../components/PublicCatalogCards.jsx";
 
 export default function ServicesPage() {
   const [params, setParams] = useSearchParams();
@@ -79,17 +79,8 @@ export default function ServicesPage() {
           <p className="sh-public-eyebrow">Explore skills and service expertise</p>
           <h1>Services, made easier to explore.</h1>
           <p>Browse categories and learn about the work represented on ServeHub. This is a discovery experience, not a booking marketplace.</p>
+          <Link className="sh-public-button" to="/categories">Browse all categories <ArrowRight size={16} /></Link>
         </div>
-      </section>
-
-      <section className="sh-shell sh-public-section" aria-labelledby="browse-categories-title">
-        <div className="sh-public-section__heading">
-          <div><p className="sh-public-eyebrow">Browse by category</p><h2 id="browse-categories-title">Find a field of expertise.</h2></div>
-          <span>{categories.length} {categories.length === 1 ? "category" : "categories"}</span>
-        </div>
-        {categories.length
-          ? <div className="sh-catalog-category-grid">{categories.map((item) => <CategoryCard key={item.slug} category={item} />)}</div>
-          : <EmptyCatalog title={categoriesError ? "Categories couldn't be loaded" : "No active categories"}>{categoriesError || "The catalog does not have any active public categories yet."}</EmptyCatalog>}
       </section>
 
       <section className="sh-public-section sh-public-section--muted" aria-labelledby="services-results-title">
@@ -103,6 +94,7 @@ export default function ServicesPage() {
             <label><SlidersHorizontal size={16} /><span className="sr-only">Filter category</span><select value={category} onChange={(event) => update("category", event.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
             <label><span className="sr-only">Sort services</span><select value={sort} onChange={(event) => update("sort", event.target.value)}><option value="featured">Featured first</option><option value="name_asc">Name: A to Z</option><option value="name_desc">Name: Z to A</option><option value="newest">Recently added</option><option value="price_asc">Price: low to high</option></select></label>
           </div>
+          {categoriesError && <p className="sh-catalog-empty" role="status">{categoriesError}</p>}
           {selectedLocation && <div className="sh-catalog-location-callout"><MapPin size={17} /><span>Looking for professionals around <strong>{selectedLocation}</strong>?</span><Link to={`/professionals?${new URLSearchParams({ location: selectedLocation, ...(category ? { category } : {}) }).toString()}`}>Browse verified profiles <ArrowRight size={15} /></Link></div>}
 
           {loading ? (

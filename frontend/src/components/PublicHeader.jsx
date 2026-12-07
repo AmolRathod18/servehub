@@ -1,5 +1,5 @@
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import LocationPicker from "./LocationPicker.jsx";
@@ -7,10 +7,10 @@ import ServiceSearch from "./ServiceSearch.jsx";
 
 export default function PublicHeader() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const destination = user ? (user.role === "admin" ? "/admin" : "/provider") : "/register";
-  const ctaLabel = user ? "Dashboard" : "Become a Provider";
-  const loginPath = user ? destination : "/login";
+  const isAccountPage = ["/login", "/admin/login", "/register"].includes(pathname);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -24,7 +24,6 @@ export default function PublicHeader() {
             <span className="sh-brand__plate">
               <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
             </span>
-            <span className="sh-brand__caption">Provider onboarding</span>
           </Link>
 
           <button
@@ -39,21 +38,21 @@ export default function PublicHeader() {
           </button>
 
           <nav id="primary-navigation" className={`sh-nav${menuOpen ? " sh-nav--open" : ""}`} aria-label="Main navigation">
-            <Link to="/" onClick={closeMenu}>Home</Link>
-            <Link to="/about" onClick={closeMenu}>About</Link>
-            <Link to="/services" onClick={closeMenu}>Services</Link>
-            <Link to="/how-it-works" onClick={closeMenu}>How It Works</Link>
-            <Link to={loginPath} className="sh-nav__login" onClick={closeMenu}>{user ? "Dashboard" : "Login"}</Link>
-            <Link to={destination} className="sh-button sh-button--nav" onClick={closeMenu}>
-              {ctaLabel}<ArrowUpRight size={16} />
-            </Link>
-            {!user && <Link to="/admin/login" className="sh-nav__admin-login" onClick={closeMenu}>Admin login</Link>}
+            <NavLink to="/about" onClick={closeMenu}>About Us</NavLink>
+            <NavLink to="/services" onClick={closeMenu}>Services</NavLink>
+            <NavLink to="/categories" onClick={closeMenu}>Categories</NavLink>
+            <NavLink to="/professionals" onClick={closeMenu}>Find Professionals</NavLink>
+            <NavLink to="/contact" onClick={closeMenu}>Contact Us</NavLink>
+            {!user && <NavLink to="/login" className="sh-nav__login" onClick={closeMenu}>Login</NavLink>}
+            <NavLink to={destination} className="sh-button sh-button--nav" onClick={closeMenu}>
+              {user ? "Dashboard" : "Register"}<ArrowUpRight size={16} />
+            </NavLink>
           </nav>
         </div>
-        <div className="sh-header__tools">
+        {!isAccountPage && <div className="sh-header__tools">
           <LocationPicker />
           <ServiceSearch compact />
-        </div>
+        </div>}
       </div>
     </header>
   );
