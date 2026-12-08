@@ -19,10 +19,14 @@ test("health endpoint responds without a database connection", async (t) => {
   assert.deepEqual(await response.json(), { status: "ok", service: "servehub-api" });
 });
 
-test("CORS allows the production frontend and local development origin", async (t) => {
+test("CORS allows production, local, and ServeHub Vercel preview origins", async (t) => {
   const baseUrl = await createServer(t);
 
-  for (const origin of ["https://servehub-dusky.vercel.app", "http://localhost:5173"]) {
+  for (const origin of [
+    "https://servehub-dusky.vercel.app",
+    "http://localhost:5173",
+    "https://servehub-bozazz503-amol-rathods-projects-bb1b402c.vercel.app"
+  ]) {
     const response = await fetch(`${baseUrl}/api/health`, { headers: { Origin: origin } });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("access-control-allow-origin"), origin);
@@ -32,17 +36,18 @@ test("CORS allows the production frontend and local development origin", async (
 
 test("CORS preflight allows API methods and authorization headers", async (t) => {
   const baseUrl = await createServer(t);
+  const origin = "https://servehub-bozazz503-amol-rathods-projects-bb1b402c.vercel.app";
   const response = await fetch(`${baseUrl}/api/providers/me`, {
     method: "OPTIONS",
     headers: {
-      Origin: "https://servehub-dusky.vercel.app",
+      Origin: origin,
       "Access-Control-Request-Method": "PATCH",
       "Access-Control-Request-Headers": "authorization,content-type"
     }
   });
 
   assert.equal(response.status, 204);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://servehub-dusky.vercel.app");
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
   assert.equal(response.headers.get("access-control-allow-credentials"), "true");
   assert.deepEqual(
     response.headers.get("access-control-allow-methods").split(",").map((method) => method.trim()),
@@ -56,12 +61,15 @@ test("CORS preflight allows API methods and authorization headers", async (t) =>
 
 test("CORS does not grant access to unlisted browser origins", async (t) => {
   const baseUrl = await createServer(t);
-  const response = await fetch(`${baseUrl}/api/health`, {
-    headers: { Origin: "https://untrusted.example" }
-  });
 
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  for (const origin of [
+    "https://untrusted.example",
+    "https://servehub-preview-other-team.vercel.app"
+  ]) {
+    const response = await fetch(`${baseUrl}/api/health`, { headers: { Origin: origin } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  }
 });
 
 test("protected customer, provider, admin, and notification routes reject requests without a JWT", async (t) => {

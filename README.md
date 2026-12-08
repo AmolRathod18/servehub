@@ -98,7 +98,7 @@ Set the project root directory to `frontend`, build command to `npm run build`, 
 
 Redeploy after changing Vercel environment variables. Axios requests use paths such as `/public/providers`, so the `/api` prefix belongs in `VITE_API_URL` exactly once. Authentication uses Bearer JWT headers; cookies are not required.
 
-The backend CORS allowlist is restricted to `https://servehub-dusky.vercel.app` and `http://localhost:5173`. Google Cloud Console must list the Vercel site and local development origin as Authorized JavaScript origins. The popup flow does not use a redirect URI.
+The backend CORS allowlist includes `https://servehub-dusky.vercel.app`, `http://localhost:5173`, and preview origins matching this Vercel project/team hostname pattern only. It does not allow arbitrary `vercel.app` sites. Google Cloud Console must list the Vercel production site and local development origin as Authorized JavaScript origins. The popup flow does not use a redirect URI.
 
 ## Application workflow
 

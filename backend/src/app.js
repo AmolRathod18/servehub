@@ -15,9 +15,10 @@ const allowedOrigins = new Set([
   "https://servehub-dusky.vercel.app",
   "http://localhost:5173"
 ]);
+const vercelPreviewOrigin = /^https:\/\/servehub-[a-z0-9-]+-amol-rathods-projects-bb1b402c\.vercel\.app$/;
 const corsOptions = {
   origin(origin, callback) {
-    callback(null, !origin || allowedOrigins.has(origin));
+    callback(null, !origin || allowedOrigins.has(origin) || vercelPreviewOrigin.test(origin));
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
