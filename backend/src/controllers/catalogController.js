@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 import mongoose from "mongoose";
 import Provider from "../models/Provider.js";
@@ -218,10 +219,24 @@ export async function getPublicProviderPhoto(req, res, next) {
     if (!provider?.profilePhoto || !provider.profilePhoto.mimetype.startsWith("image/")) {
       return res.status(404).json({ message: "Photo not found" });
     }
+
+    const photoPath = path.join(uploadDirectory, path.basename(provider.profilePhoto.filename));
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    try {
+      await fs.access(photoPath);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(404).json({ message: "Photo not found" });
+    }
+
     res.type(provider.profilePhoto.mimetype);
     res.setHeader("Cache-Control", "public, max-age=300");
-    res.sendFile(path.join(uploadDirectory, path.basename(provider.profilePhoto.filename)), (error) => {
-      if (error && !res.headersSent) res.status(error.statusCode === 404 ? 404 : 500).json({ message: "Unable to read profile photo" });
+    res.sendFile(photoPath, (error) => {
+      if (error && !res.headersSent) {
+        res.setHeader("Cache-Control", "no-store");
+        res.status(error.statusCode === 404 ? 404 : 500).json({ message: "Unable to read profile photo" });
+      }
     });
   } catch (error) {
     next(error);

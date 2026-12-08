@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import multer from "multer";
 
-const uploadDirectory = path.resolve("uploads");
+const defaultUploadDirectory = fileURLToPath(new URL("../../uploads", import.meta.url));
+const uploadDirectory = path.resolve(process.env.UPLOAD_DIR || defaultUploadDirectory);
 fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);

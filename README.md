@@ -48,6 +48,7 @@ For production frontend assets, use `npm run build`. Start the API with `npm sta
 | `NODE_ENV` | Runtime environment |
 | `PORT` | Express API port (default `5000`) |
 | `MONGODB_URI` | MongoDB connection string |
+| `UPLOAD_DIR` | Optional absolute upload directory; defaults to `backend/uploads` |
 | `JWT_SECRET` | Secret used to sign access tokens (minimum 32 characters) |
 | `JWT_EXPIRES_IN` | JWT lifetime (default `7d`) |
 | `GOOGLE_CLIENT_ID` | Web OAuth client ID accepted by the backend token verifier |
@@ -88,6 +89,8 @@ Set these Render environment variables:
 - `JWT_EXPIRES_IN` (optional; defaults to `7d`)
 
 Render supplies `PORT`; the server listens on that value and falls back to `5000` for local development. Google sign-in uses the ID-token popup flow, so `GOOGLE_CLIENT_SECRET` and a backend callback URL are not required. Startup failures include the original error for Render logs; Google configuration remains optional at startup.
+
+Uploads currently use the local filesystem. Render's default filesystem is ephemeral, so attach a persistent disk mounted at `/var/data` and set `UPLOAD_DIR=/var/data/uploads` to retain uploaded images and documents across deploys. The MongoDB records store filenames and metadata, not image bytes. Existing files are not restored by this code: copy them from a still-available source before moving to the disk, or migrate/re-upload them from backups. If files are already missing from Render, they cannot be recovered from MongoDB alone. The public photo route remains limited to approved, publicly listed providers; verification documents continue to use authenticated routes.
 
 ### Vercel frontend
 
