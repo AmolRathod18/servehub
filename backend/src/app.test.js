@@ -80,3 +80,17 @@ test("customer registration requires a phone number before account creation", as
   assert.equal(response.status, 400);
   assert.ok(body.errors.some((error) => error.field === "phone"));
 });
+
+test("Google authentication validates credentials and only allows customer or provider roles", async (t) => {
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/auth/google`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ credential: "short", role: "admin" })
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.ok(body.errors.some((error) => error.field === "credential"));
+  assert.ok(body.errors.some((error) => error.field === "role"));
+});

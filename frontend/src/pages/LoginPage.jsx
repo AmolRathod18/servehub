@@ -5,14 +5,18 @@ import toast from "react-hot-toast";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api.js";
+import { getAuthDestination } from "../services/authNavigation.js";
+import GoogleSignInButton from "../components/GoogleSignInButton.jsx";
 import "./LoginPage.css";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminLogin = location.pathname === "/admin/login";
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [newAccountRole, setNewAccountRole] = useState("customer");
   const { register, handleSubmit, formState: { errors } } = useForm();
 
   async function submit(values) {
@@ -20,12 +24,21 @@ export default function LoginPage() {
     try {
       const user = await login(values);
       toast.success("Welcome back!");
-      const safeDestination = location.state?.from?.pathname;
-      const destination = user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider";
-      navigate(safeDestination || destination, { replace: true });
+      navigate(getAuthDestination(user.role, location.state?.from?.pathname), { replace: true });
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally { setBusy(false); }
+  }
+
+  async function submitGoogleCredential(credential) {
+    setGoogleBusy(true);
+    try {
+      const user = await loginWithGoogle({ credential, role: newAccountRole });
+      toast.success("Signed in with Google.");
+      navigate(getAuthDestination(user.role, location.state?.from?.pathname), { replace: true });
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally { setGoogleBusy(false); }
   }
 
   return (
@@ -70,6 +83,25 @@ export default function LoginPage() {
             <p>{isAdminLogin ? "Sign in to continue to the admin dashboard." : "Sign in to continue to your ServeHub account."}</p>
           </div>
 
+          {!isAdminLogin && <>
+            <fieldset className="sh-login__google-role">
+              <legend>For a new Google account, choose:</legend>
+              <div>
+                <label>
+                  <input type="radio" name="google-account-role" value="customer" checked={newAccountRole === "customer"} onChange={() => setNewAccountRole("customer")} />
+                  Customer
+                </label>
+                <label>
+                  <input type="radio" name="google-account-role" value="provider" checked={newAccountRole === "provider"} onChange={() => setNewAccountRole("provider")} />
+                  Provider
+                </label>
+              </div>
+              <p>Existing accounts keep their saved role.</p>
+            </fieldset>
+            <GoogleSignInButton onCredential={submitGoogleCredential} disabled={busy || googleBusy} />
+            <div className="sh-google-divider" role="separator" aria-label="or"><span>OR</span></div>
+          </>}
+
           <form onSubmit={handleSubmit(submit)} className="sh-login__form">
             <label className="sh-login__field">
               <span>Email address</span>
@@ -99,7 +131,7 @@ export default function LoginPage() {
               {errors.password && <span id="login-password-error" className="sh-login__error">{errors.password.message}</span>}
             </label>
 
-            <button type="submit" disabled={busy} className="sh-login__submit">
+            <button type="submit" disabled={busy || googleBusy} className="sh-login__submit">
               {busy ? "Signing in…" : "Sign in"}
               {!busy && <ArrowUpRight size={17} />}
             </button>

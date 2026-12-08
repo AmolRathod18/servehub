@@ -214,6 +214,57 @@
   line-height: 1.7;
 }
 
+.sh-login__google-role {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.sh-login__google-role legend {
+  margin-bottom: 8px;
+  color: #53665e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sh-login__google-role > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sh-login__google-role label {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid #dfe8e2;
+  border-radius: 9px;
+  color: #40574d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.sh-login__google-role input {
+  margin: 0;
+  accent-color: #3e805f;
+}
+
+.sh-login__google-role p {
+  margin: 0;
+  color: #87938d;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.sh-google-divider + .sh-login__form {
+  margin-top: 0;
+}
+
 .sh-login__form {
   display: grid;
   gap: 17px;
@@ -406,6 +457,10 @@
 
   .sh-login__form-heading {
     margin-top: 0;
+  }
+
+  .sh-login__google-role {
+    margin-top: 20px;
   }
 }
 

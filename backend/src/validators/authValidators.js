@@ -11,3 +11,8 @@ export const loginRules = [
   body("email").trim().isEmail().withMessage("Enter a valid email address"),
   body("password").notEmpty().withMessage("Password is required")
 ];
+
+export const googleAuthRules = [
+  body("credential").isString().isLength({ min: 50, max: 8192 }).withMessage("A valid Google credential is required"),
+  body("role").optional().isIn(["customer", "provider"]).withMessage("Choose customer or provider")
+];

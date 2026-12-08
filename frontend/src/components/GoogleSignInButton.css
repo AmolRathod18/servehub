@@ -1,0 +1,55 @@
+.sh-google-signin {
+  display: grid;
+  width: 100%;
+  gap: 7px;
+}
+
+.sh-google-signin__mount {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sh-google-signin__mount iframe {
+  max-width: 100%;
+}
+
+.sh-google-signin__status,
+.sh-google-signin__error {
+  margin: 0;
+  color: #687875;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sh-google-signin__error {
+  color: #a63e3e;
+}
+
+.sh-google-signin--disabled {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.sh-google-divider {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 19px 0;
+  color: #84918b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sh-google-divider::before,
+.sh-google-divider::after {
+  height: 1px;
+  flex: 1;
+  background: #e4ebe6;
+  content: "";
+}

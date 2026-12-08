@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Provider from "../models/Provider.js";
+import { authenticateWithGoogle } from "../services/googleAuthService.js";
 
 function createToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -50,6 +51,18 @@ export async function login(req, res, next) {
     if (!user || !(await bcrypt.compare(req.body.password, user.passwordHash))) {
       return res.status(401).json({ message: "Email or password is incorrect" });
     }
+    res.json({ token: createToken(user), user: userResponse(user) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function googleAuth(req, res, next) {
+  try {
+    const user = await authenticateWithGoogle({
+      credential: req.body.credential,
+      role: req.body.role
+    });
     res.json({ token: createToken(user), user: userResponse(user) });
   } catch (error) {
     next(error);

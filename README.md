@@ -5,7 +5,7 @@ ServeHub is a MERN platform for verified service-provider profiles and customer 
 ## Technology
 
 - **Frontend:** React, Vite, Tailwind CSS, React Router, Axios, React Hook Form, React Hot Toast, Lucide React
-- **Backend:** Node.js, Express, Mongoose, MongoDB, JWT, bcryptjs, Multer, Express Validator
+- **Backend:** Node.js, Express, Mongoose, MongoDB, JWT, Google Auth Library, bcryptjs, Multer, Express Validator
 
 ## Prerequisites
 
@@ -23,14 +23,15 @@ ServeHub is a MERN platform for verified service-provider profiles and customer 
    Push-Location frontend; npm install; Pop-Location
    ```
 
-3. Ensure MongoDB is available at the configured URI.
-4. Create or update the administrator account:
+3. Optionally copy `frontend/.env.example` to `frontend/.env` and set frontend environment values. See Google Sign-In setup below to enable Google authentication.
+4. Ensure MongoDB is available at the configured URI.
+5. Create or update the administrator account:
 
    ```powershell
    npm run seed:admin
    ```
 
-5. Start the API and frontend:
+6. Start the API and frontend:
 
    ```powershell
    npm run dev
@@ -50,14 +51,28 @@ For production frontend assets, use `npm run build`. Start the API with `npm sta
 | `JWT_SECRET` | Secret used to sign access tokens (minimum 32 characters) |
 | `JWT_EXPIRES_IN` | JWT lifetime (default `7d`) |
 | `CLIENT_URL` | Allowed frontend origin(s), comma-separated |
+| `GOOGLE_CLIENT_ID` | Web OAuth client ID accepted by the backend token verifier |
+| `GOOGLE_CLIENT_SECRET` | Optional server-only credential; not used by the Google ID-token flow |
 | `ADMIN_NAME` | Name for the seeded administrator |
 | `ADMIN_EMAIL` | Email for the seeded administrator |
 | `ADMIN_PASSWORD` | Password for the seeded administrator (minimum 12 characters) |
 | `MAX_FILE_SIZE_MB` | Maximum upload size per file (default `5`) |
 | `VITE_API_URL` | Optional frontend API base URL (default `/api`); set in `frontend/.env` if needed |
+| `VITE_GOOGLE_CLIENT_ID` | Public web OAuth client ID used by Google Identity Services; set in `frontend/.env` |
 | `VITE_PUBLIC_CONTACT_EMAIL` | Public contact address for the website footer and contact page; optional |
 
-Never commit `.env`. Provider registration only creates provider accounts; admins are provisioned with the seed script.
+Never commit `.env`. Email/password provider registration creates provider accounts; Google sign-up supports customer and provider accounts. Admins are provisioned with the seed script.
+
+## Google Sign-In setup
+
+1. In Google Cloud Console, create or select a project and configure its OAuth consent screen. Add test users while the consent screen is in testing.
+2. Create an OAuth client ID with application type **Web application**.
+3. Add each frontend origin under **Authorized JavaScript origins**, for example `http://localhost:5173` and `https://your-production-domain`.
+4. This implementation uses the Google Identity Services popup credential callback, so it does not use a redirect URI. Leave **Authorized redirect URIs** empty; only add one if you later change to a redirect-based OAuth flow.
+5. Copy the same client ID to `GOOGLE_CLIENT_ID` in the project-root `.env` and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`. Restart the API and Vite after changing environment variables.
+6. Google ID-token verification uses the client ID and does not require the OAuth client secret. If Google provides a secret, keep it server-side only; never use a `VITE_` variable for it.
+
+The login screen lets new users choose Customer or Provider. This choice is used only when creating a new account; existing accounts keep their stored role. Provider Google sign-ups begin with a Draft provider profile. Admin accounts must continue to use the administrator password login.
 
 ## Application workflow
 
@@ -98,6 +113,7 @@ All private endpoints use `Authorization: Bearer <JWT>`.
 | `POST` | `/api/auth/register` | Public | Register provider |
 | `POST` | `/api/auth/register/customer` | Public | Register customer |
 | `POST` | `/api/auth/login` | Public | Sign in |
+| `POST` | `/api/auth/google` | Public | Verify a Google ID token, link or create a customer/provider account, and issue the application JWT |
 | `GET` | `/api/auth/me` | Authenticated | Current account |
 | `GET` | `/api/providers/me` | Provider | Get own profile |
 | `PUT` | `/api/providers/me` | Provider | Save editable profile |

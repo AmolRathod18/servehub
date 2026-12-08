@@ -5,13 +5,16 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api.js";
+import { getAuthDestination } from "../services/authNavigation.js";
+import GoogleSignInButton from "../components/GoogleSignInButton.jsx";
 import "./RegisterPage.css";
 
 export default function RegisterPage({ accountType = "provider" }) {
-  const { register: createAccount } = useAuth();
+  const { register: createAccount, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
   const password = watch("password");
   const isCustomer = accountType === "customer";
@@ -19,11 +22,21 @@ export default function RegisterPage({ accountType = "provider" }) {
   async function submit(values) {
     setBusy(true);
     try {
-      await createAccount({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), password: values.password, accountType });
+      const user = await createAccount({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), password: values.password, accountType });
       toast.success(isCustomer ? "Customer account created. You can now book a service." : "Account created. Let's complete your profile.");
-      navigate(isCustomer ? location.state?.from?.pathname || "/customer/bookings" : "/provider", { replace: true });
+      navigate(getAuthDestination(user.role, location.state?.from?.pathname), { replace: true });
     } catch (error) { toast.error(getErrorMessage(error)); }
     finally { setBusy(false); }
+  }
+
+  async function submitGoogleCredential(credential) {
+    setGoogleBusy(true);
+    try {
+      const user = await loginWithGoogle({ credential, role: accountType });
+      toast.success("Signed in with Google.");
+      navigate(getAuthDestination(user.role, location.state?.from?.pathname), { replace: true });
+    } catch (error) { toast.error(getErrorMessage(error)); }
+    finally { setGoogleBusy(false); }
   }
 
   return (
@@ -84,6 +97,11 @@ export default function RegisterPage({ accountType = "provider" }) {
               <h2 id="register-form-title">Start with the basics.</h2>
               <p>{isCustomer ? "Set up your login to request and manage service bookings." : "Set up your login. You can complete your professional profile next."}</p>
           </div>
+
+          <div className="sh-register__google-auth">
+            <GoogleSignInButton onCredential={submitGoogleCredential} disabled={busy || googleBusy} />
+          </div>
+          <div className="sh-google-divider" role="separator" aria-label="or"><span>OR</span></div>
 
           <form onSubmit={handleSubmit(submit)} className="sh-register__form">
             <label className="sh-register__field">
@@ -159,7 +177,7 @@ export default function RegisterPage({ accountType = "provider" }) {
               {errors.confirmPassword && <span id="register-confirm-password-error" className="sh-register__error">{errors.confirmPassword.message}</span>}
             </label>
 
-            <button type="submit" disabled={busy} className="sh-register__submit">
+            <button type="submit" disabled={busy || googleBusy} className="sh-register__submit">
               {busy ? "Creating account…" : isCustomer ? "Create customer account" : "Create provider account"}
               {!busy && <ArrowUpRight size={17} />}
             </button>

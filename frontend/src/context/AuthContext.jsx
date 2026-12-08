@@ -22,6 +22,12 @@ export function AuthProvider({ children }) {
     return data.user;
   }, [saveSession]);
 
+  const loginWithGoogle = useCallback(async ({ credential, role }) => {
+    const { data } = await api.post("/auth/google", { credential, role });
+    saveSession(data);
+    return data.user;
+  }, [saveSession]);
+
   const register = useCallback(async (details) => {
     const { accountType = "provider", ...registration } = details;
     const endpoint = accountType === "customer" ? "/auth/register/customer" : "/auth/register";
@@ -50,7 +56,7 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [logout]);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const value = useMemo(() => ({ user, loading, login, loginWithGoogle, register, logout }), [user, loading, login, loginWithGoogle, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

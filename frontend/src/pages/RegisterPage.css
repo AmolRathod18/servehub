@@ -346,6 +346,14 @@
   line-height: 1.7;
 }
 
+.sh-register__google-auth {
+  margin-top: 26px;
+}
+
+.sh-google-divider + .sh-register__form {
+  margin-top: 0;
+}
+
 .sh-register__form {
   display: grid;
   gap: 16px;
