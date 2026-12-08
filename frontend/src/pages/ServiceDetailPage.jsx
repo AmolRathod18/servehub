@@ -53,7 +53,7 @@ export default function ServiceDetailPage() {
               {price && <span>Starting at {price}</span>}
               {service.estimatedMinutes != null && <span><Clock3 size={15} /> About {service.estimatedMinutes} minutes</span>}
             </div>
-            <p className="sh-detail-note">ServeHub helps professionals build profiles and submit them for admin review. This page does not offer booking or payment.</p>
+            <p className="sh-detail-note">To request this service, choose a professional with the matching bookable service and available time. The provider must accept your request. ServeHub does not process payments.</p>
             <Link className="sh-public-button" to={`/professionals?category=${service.category.slug}`}>Explore verified professionals <ArrowRight size={17} /></Link>
           </div>
           <img src={service.imageUrl} alt="" />

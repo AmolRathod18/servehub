@@ -10,6 +10,8 @@ import {
   ChevronRight,
   FileCheck2,
   LockKeyhole,
+  Pause,
+  Play,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -98,6 +100,24 @@ function Reveal({ children, className = "", delay = 0 }) {
 
 function SpotlightCarousel({ services }) {
   const carouselRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (services.length < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = window.setInterval(() => {
+      const carousel = carouselRef.current;
+      if (!carousel || carousel.scrollWidth <= carousel.clientWidth) return;
+
+      const card = carousel.querySelector(".sh-catalog-service");
+      const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
+      const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 1;
+      carousel.scrollTo({
+        left: atEnd ? 0 : carousel.scrollLeft + distance,
+        behavior: "smooth",
+      });
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [paused, services.length]);
 
   function move(direction) {
     const carousel = carouselRef.current;
@@ -109,7 +129,15 @@ function SpotlightCarousel({ services }) {
   }
 
   return (
-    <div className="sh-spotlight">
+    <div
+      className="sh-spotlight"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+    >
       <div className="sh-spotlight__controls">
         <button type="button" aria-label="Previous featured service" disabled={services.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button>
         <button type="button" aria-label="Next featured service" disabled={services.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button>
@@ -121,77 +149,80 @@ function SpotlightCarousel({ services }) {
   );
 }
 
-function HeroCategoryCarousel({ categories }) {
-  const slides = categories.slice(0, 5);
+function HeroBackgroundCarousel({ categories }) {
+  const slides = categories.filter((category) => category.imageUrl).slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const activeCategory = slides[activeIndex];
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 
   useEffect(() => {
-    if (slides.length < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function updateMotionPreference(event) {
+      setPrefersReducedMotion(event.matches);
+    }
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (slides.length < 2 || paused || prefersReducedMotion) return undefined;
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % slides.length);
+      if (!document.hidden) setActiveIndex((current) => (current + 1) % slides.length);
     }, 5200);
     return () => window.clearInterval(timer);
-  }, [paused, slides.length]);
+  }, [paused, prefersReducedMotion, slides.length]);
 
   function move(direction) {
+    if (!slides.length) return;
     setActiveIndex((current) => (current + direction + slides.length) % slides.length);
   }
 
   return (
-    <div
-      className="sh-hero-carousel"
-      role="region"
-      aria-label="Featured service categories"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-      }}
-    >
-      <div className="sh-hero-carousel__frame">
-        {activeCategory ? (
-          <article className="sh-hero-carousel__slide" key={activeCategory.slug}>
-            <img src={activeCategory.imageUrl} alt={`${activeCategory.name} professional at work`} />
-            <div className="sh-hero-carousel__shade" aria-hidden="true" />
-            <div className="sh-hero-carousel__topline">
-              <span><span className="sh-mini-mark">S</span> SERVEHUB <i>/</i> SKILL SPOTLIGHT</span>
-              <span>{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
-            </div>
-            <div className="sh-hero-carousel__copy">
-              <p>Explore professional expertise</p>
-              <h2>{activeCategory.name}</h2>
-              <span>{activeCategory.description}</span>
-              <Link to={`/services/category/${activeCategory.slug}`}>Explore category <ArrowUpRight size={16} /></Link>
-            </div>
-          </article>
-        ) : (
-          <div className="sh-hero-carousel__fallback">
-            <ShieldCheck size={30} />
-            <span>YOUR PROFESSIONAL JOURNEY</span>
-            <strong>Build your profile.<br />Get a clear next step.</strong>
-            <small>ServeHub brings your skills, documents and application updates together.</small>
-          </div>
-        )}
+    <div className="sh-hero-carousel" role="region" aria-label="Hero background slideshow">
+      <div className="sh-hero__backgrounds" aria-hidden="true">
+        {slides.map((category, index) => (
+          <div
+            className={`sh-hero__background-slide${index === activeIndex ? " is-active" : ""}`}
+            key={category.slug}
+            style={{ backgroundImage: `url("${category.imageUrl}")` }}
+          />
+        ))}
       </div>
+      <div className="sh-hero__overlay" aria-hidden="true" />
       {slides.length > 1 && (
-        <div className="sh-hero-carousel__controls">
-          <div className="sh-hero-carousel__indicators" aria-label="Choose a category image">
+        <div
+          className="sh-hero-carousel__controls"
+          role="group"
+          aria-label="Background slideshow controls"
+        >
+          <div className="sh-hero-carousel__indicators" role="group" aria-label="Choose a background image">
             {slides.map((category, index) => (
               <button
                 type="button"
                 key={category.slug}
-                aria-label={`Show ${category.name}`}
+                aria-label={`Show ${category.name} background`}
                 aria-current={index === activeIndex ? "true" : undefined}
                 onClick={() => setActiveIndex(index)}
               />
             ))}
           </div>
+          <button
+            type="button"
+            className="sh-hero-carousel__toggle"
+            aria-label={prefersReducedMotion
+              ? "Automatic slideshow disabled by motion preference"
+              : paused ? "Resume background slideshow" : "Pause background slideshow"}
+            aria-pressed={paused || prefersReducedMotion}
+            disabled={prefersReducedMotion}
+            onClick={() => setPaused((current) => !current)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
           <div className="sh-hero-carousel__arrows">
-            <button type="button" aria-label="Previous category image" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label="Next category image" onClick={() => move(1)}><ChevronRight size={18} /></button>
+            <button type="button" aria-label="Previous background image" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
+            <button type="button" aria-label="Next background image" onClick={() => move(1)}><ChevronRight size={18} /></button>
           </div>
         </div>
       )}
@@ -206,28 +237,35 @@ export default function LandingPage() {
   const [featuredProviders, setFeaturedProviders] = useState([]);
   const [recentProviders, setRecentProviders] = useState([]);
   const [catalogError, setCatalogError] = useState("");
-  const destination = user ? (user.role === "admin" ? "/admin" : "/provider") : "/register";
+  const destination = user
+    ? user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider"
+    : "/register";
   const ctaLabel = user ? "Go to your dashboard" : "Become a Provider";
 
   useEffect(() => {
-    api.get("/public/categories")
+    const controller = new AbortController();
+    const { signal } = controller;
+    api.get("/public/categories", { signal })
       .then(({ data }) => {
+        if (signal.aborted) return;
         setCategories(data.categories);
         setCatalogError("");
       })
       .catch((error) => {
+        if (signal.aborted) return;
         setCatalogError(getErrorMessage(error));
         toast.error(getErrorMessage(error));
       });
-    api.get("/public/services", { params: { sort: "featured", limit: 6 } })
-      .then(({ data }) => setCatalogServices(data.services))
-      .catch((error) => toast.error(getErrorMessage(error)));
-    api.get("/public/providers", { params: { featured: true, limit: 3 } })
-      .then(({ data }) => setFeaturedProviders(data.providers))
-      .catch((error) => toast.error(getErrorMessage(error)));
-    api.get("/public/providers", { params: { sort: "newest", limit: 3 } })
-      .then(({ data }) => setRecentProviders(data.providers))
-      .catch((error) => toast.error(getErrorMessage(error)));
+    api.get("/public/services", { params: { sort: "featured", limit: 6 }, signal })
+      .then(({ data }) => { if (!signal.aborted) setCatalogServices(data.services); })
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+    api.get("/public/providers", { params: { featured: true, limit: 3 }, signal })
+      .then(({ data }) => { if (!signal.aborted) setFeaturedProviders(data.providers); })
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+    api.get("/public/providers", { params: { sort: "newest", limit: 3 }, signal })
+      .then(({ data }) => { if (!signal.aborted) setRecentProviders(data.providers); })
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -241,33 +279,21 @@ export default function LandingPage() {
     <div className="landing-page">
       <main id="main-content">
         <section className="sh-hero" aria-labelledby="hero-title">
-          <div className="sh-hero__glow sh-hero__glow--one" aria-hidden="true" />
-          <div className="sh-hero__glow sh-hero__glow--two" aria-hidden="true" />
+          <HeroBackgroundCarousel categories={categories} />
           <div className="sh-shell sh-hero__inner">
             <div className="sh-hero__copy">
               <Reveal className="sh-hero__content">
-                <p className="sh-eyebrow sh-eyebrow--hero"><span /> A better beginning for your work</p>
-                <h1 id="hero-title">Find Trusted Professionals.<br /><span>Build Your Future With ServeHub.</span></h1>
-                <p className="sh-hero__description">
-                  Explore service expertise and approved public profiles, then build your own professional profile through a clear onboarding and verification process.
-                </p>
-                <ServiceSearch />
-                <div className="sh-hero__actions">
-                  <Link to={destination} className="sh-button sh-button--lime">
-                    {ctaLabel}<ArrowUpRight size={17} />
-                  </Link>
-                  <a className="sh-button sh-button--outline" href="#services">
-                    Explore Services<ArrowDown size={16} />
-                  </a>
-                </div>
+                <p className="sh-eyebrow sh-eyebrow--hero"><span /> Local services, trusted expertise</p>
+                <h1 id="hero-title">Find Trusted Professionals for Your Everyday Needs</h1>
+                <p className="sh-hero__description">Discover trusted local service providers and book the right professional with confidence.</p>
+                <ServiceSearch categories={categories} />
                 <div className="sh-hero__trust">
-                  <span><ShieldCheck size={16} /> Admin-reviewed applications</span>
-                  <span><LockKeyhole size={15} /> Private document review</span>
+                  <span><ShieldCheck size={16} /> Approved professionals</span>
+                  <span><LockKeyhole size={15} /> Secure booking requests</span>
                 </div>
+                <p className="sh-hero__provider-link">Are you a service professional? <Link to={destination}>{ctaLabel}<ArrowUpRight size={15} /></Link></p>
               </Reveal>
             </div>
-
-            <HeroCategoryCarousel categories={categories} />
           </div>
           <a className="sh-hero__scroll" href="#services"><span>Scroll to explore</span><ArrowDown size={15} /></a>
         </section>

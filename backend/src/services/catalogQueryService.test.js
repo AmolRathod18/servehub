@@ -47,3 +47,14 @@ test("catalog pagination is bounded and location filters escape regex input", ()
     }))
   });
 });
+
+test("comma-separated locations match each part across public location fields", () => {
+  const fields = ["city", "state", "country", "serviceLocation"];
+  assert.deepEqual(buildPublicProviderLocationFilter(" Bengaluru, Karnataka "), {
+    $and: ["Bengaluru", "Karnataka"].map((term) => ({
+      $or: fields.map((field) => ({
+        [field]: { $regex: term, $options: "i" }
+      }))
+    }))
+  });
+});

@@ -78,7 +78,7 @@ export default function ServicesPage() {
         <div className="sh-shell">
           <p className="sh-public-eyebrow">Explore skills and service expertise</p>
           <h1>Services, made easier to explore.</h1>
-          <p>Browse categories and learn about the work represented on ServeHub. This is a discovery experience, not a booking marketplace.</p>
+          <p>Browse service information and find verified professionals. When a provider has enabled a bookable service and availability, you can request an appointment from their profile.</p>
           <Link className="sh-public-button" to="/categories">Browse all categories <ArrowRight size={16} /></Link>
         </div>
       </section>
@@ -87,7 +87,7 @@ export default function ServicesPage() {
         <div className="sh-shell">
           <div className="sh-public-section__heading">
             <div><p className="sh-public-eyebrow">Service highlights</p><h2 id="services-results-title">{selectedCategory ? selectedCategory.name : "Explore service details"}</h2></div>
-            <p>{pagination.total} informational listings</p>
+            <p>{pagination.total} service listings</p>
           </div>
           <div className="sh-catalog-filters">
             <label><Search size={16} /><span className="sr-only">Search services</span><input value={query} onChange={(event) => update("query", event.target.value)} placeholder="Search service name or skill" /></label>

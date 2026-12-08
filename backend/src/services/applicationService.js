@@ -8,11 +8,19 @@ const requiredProfileFields = [
   ["serviceLocation", "Service location"]
 ];
 
-const editableStatuses = new Set(["Draft", "Pending", "Rejected"]);
+const editableStatuses = new Set(["Draft", "Pending", "Approved", "Rejected"]);
 const submittableStatuses = new Set(["Draft", "Rejected"]);
+const profileFields = Object.freeze([
+  "phone", "dateOfBirth", "address", "country", "city", "state", "serviceCategories", "skills", "experience",
+  "workExperience", "description", "serviceLocation"
+]);
 
 export function isProfileEditable(status) {
   return editableStatuses.has(status);
+}
+
+export function getEditableProfileFields(status) {
+  return editableStatuses.has(status) ? profileFields : [];
 }
 
 export function canSubmitApplication(status) {

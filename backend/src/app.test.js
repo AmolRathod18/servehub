@@ -19,19 +19,54 @@ test("health endpoint responds without a database connection", async (t) => {
   assert.deepEqual(await response.json(), { status: "ok", service: "servehub-api" });
 });
 
-test("provider and admin routes reject requests without a JWT", async (t) => {
+test("protected customer, provider, admin, and notification routes reject requests without a JWT", async (t) => {
   const baseUrl = await createServer(t);
-  const [providerResponse, adminResponse] = await Promise.all([
+  const [customerResponse, completionResponse, issueResponse, reviewResponse, providerResponse, adminResponse, notificationsResponse] = await Promise.all([
+    fetch(`${baseUrl}/api/customer/bookings`),
+    fetch(`${baseUrl}/api/customer/bookings/507f1f77bcf86cd799439011/confirm-completion`, { method: "PATCH" }),
+    fetch(`${baseUrl}/api/customer/bookings/507f1f77bcf86cd799439011/report-issue`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ remarks: "Example issue" })
+    }),
+    fetch(`${baseUrl}/api/customer/bookings/507f1f77bcf86cd799439011/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: 5, review: "Great service" })
+    }),
     fetch(`${baseUrl}/api/providers/me`),
-    fetch(`${baseUrl}/api/admin/dashboard/stats`)
+    fetch(`${baseUrl}/api/admin/dashboard/stats`),
+    fetch(`${baseUrl}/api/notifications`)
   ]);
+  assert.equal(customerResponse.status, 401);
+  assert.equal(completionResponse.status, 401);
+  assert.equal(issueResponse.status, 401);
+  assert.equal(reviewResponse.status, 401);
   assert.equal(providerResponse.status, 401);
   assert.equal(adminResponse.status, 401);
+  assert.equal(notificationsResponse.status, 401);
 });
 
 test("provider registration requires a phone number before account creation", async (t) => {
   const baseUrl = await createServer(t);
   const response = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Jordan Lee",
+      email: "jordan@example.com",
+      password: "ReplaceWith8CharsOrMore"
+    })
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.ok(body.errors.some((error) => error.field === "phone"));
+});
+
+test("customer registration requires a phone number before account creation", async (t) => {
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/auth/register/customer`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

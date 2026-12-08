@@ -1,6 +1,6 @@
-# ServeHub — Service Provider Onboarding Portal
+# ServeHub — Verified Services and Booking Platform
 
-ServeHub is a MERN onboarding and application-review portal for service providers and administrators. Providers can maintain a draft profile, upload private verification documents, submit an application, and track review outcomes. Admins can search and filter providers, review profiles and documents, and approve or reject pending applications.
+ServeHub is a MERN platform for verified service-provider profiles and customer booking requests. Providers can maintain a profile, upload private verification documents, submit an application, and manage availability after approval. Customers can request appointments with approved, publicly listed providers, while administrators manage reviews, bookable services, and bookings.
 
 ## Technology
 
@@ -10,7 +10,7 @@ ServeHub is a MERN onboarding and application-review portal for service provider
 ## Prerequisites
 
 - Node.js 20 or newer and npm
-- MongoDB running locally or a MongoDB connection string
+- MongoDB running as a replica set (or MongoDB Atlas) so booking and reservation transactions are supported
 
 ## Setup
 
@@ -69,6 +69,14 @@ Never commit `.env`. Provider registration only creates provider accounts; admin
 - Approved profiles are read-only in this release.
 - Approved providers can opt into or out of public directory listings. Their contact details, private address, and verification documents are excluded from public responses.
 - Each admin decision is recorded in provider review history. Admins can manage service categories and feature approved providers who have opted into public listing.
+- Customers register separately from providers and can book only services enabled by an administrator for an approved, opted-in professional.
+- Providers configure weekly hours and a time zone. Services must have an administrator-configured booking duration; availability is offered in 30-minute increments.
+- Booking requests reserve all affected provider time slots while Pending or Accepted. After a service ends, the provider marks it complete and the booking waits up to 24 hours for customer confirmation. Customers can confirm or report an issue; a reminder is sent after 12 hours, and a persisted worker auto-confirms after the deadline if no response is received.
+- The API starts a one-minute confirmation worker after MongoDB connects. Deadlines and reminder delivery are persisted in MongoDB, so the worker can resume overdue actions after a restart; transaction guards prevent duplicate decisions or notifications across concurrent API instances.
+- Completion decisions, issue remarks, actors, timestamps, reminders, and status history are stored with the booking. Disputed bookings and their reported remarks are available to admins for review.
+- The customer dashboard displays booking history as a timeline and derives an In Progress display from the accepted appointment's scheduled time window. Customers can submit one saved rating and review after a booking is Completed or Auto Confirmed.
+- Customers can cancel Pending bookings at any time and Accepted bookings at least 24 hours before their start. All other cancellations require provider/admin action.
+- Booking status updates create persisted in-app notifications for the relevant participants. Email notification delivery is not configured in this release.
 
 ## API summary
 
@@ -85,7 +93,10 @@ All private endpoints use `Authorization: Bearer <JWT>`.
 | `GET` | `/api/public/providers` | Public | Search, filter, sort, and paginate approved opted-in profiles |
 | `GET` | `/api/public/providers/:id` | Public | View a public profile |
 | `GET` | `/api/public/providers/:id/photo` | Public | View the photo of an approved opted-in profile |
+| `GET` | `/api/public/providers/:id/booking-services` | Public | List bookable services offered by an eligible professional |
+| `GET` | `/api/public/providers/:id/availability?serviceId=...&date=YYYY-MM-DD` | Public | List available appointment starts |
 | `POST` | `/api/auth/register` | Public | Register provider |
+| `POST` | `/api/auth/register/customer` | Public | Register customer |
 | `POST` | `/api/auth/login` | Public | Sign in |
 | `GET` | `/api/auth/me` | Authenticated | Current account |
 | `GET` | `/api/providers/me` | Provider | Get own profile |
@@ -95,7 +106,23 @@ All private endpoints use `Authorization: Bearer <JWT>`.
 | `GET` | `/api/providers/status` | Provider | Get own application status |
 | `GET` | `/api/providers/files/:filename` | Provider | Read own private uploaded file |
 | `PATCH` | `/api/providers/me/public-listing` | Provider | Enable or disable public directory listing |
-| `GET` | `/api/admin/dashboard/stats` | Admin | Dashboard counts |
+| `GET` | `/api/providers/me/availability` | Provider | Get weekly availability and time zone |
+| `PUT` | `/api/providers/me/availability` | Provider | Save weekly availability |
+| `GET` | `/api/providers/me/bookings` | Provider | View incoming and historical bookings |
+| `PATCH` | `/api/providers/me/bookings/:id/accept` | Provider | Accept a pending request |
+| `PATCH` | `/api/providers/me/bookings/:id/reject` | Provider | Reject a pending request with a reason |
+| `PATCH` | `/api/providers/me/bookings/:id/cancel` | Provider | Cancel an active booking with a reason |
+| `PATCH` | `/api/providers/me/bookings/:id/complete` | Provider | Request customer confirmation for an ended accepted booking |
+| `POST` | `/api/customer/bookings` | Customer | Create a booking request |
+| `GET` | `/api/customer/bookings` | Customer | View own bookings and history |
+| `PATCH` | `/api/customer/bookings/:id/cancel` | Customer | Cancel an eligible own booking |
+| `PATCH` | `/api/customer/bookings/:id/confirm-completion` | Customer | Confirm completion of an awaiting booking |
+| `PATCH` | `/api/customer/bookings/:id/report-issue` | Customer | Report an issue with remarks for admin review |
+| `POST` | `/api/customer/bookings/:id/review` | Customer | Submit a one-time rating and review for a completed booking |
+| `GET` | `/api/notifications` | Authenticated | List notifications and unread count |
+| `PATCH` | `/api/notifications/:id/read` | Authenticated | Mark an own notification as read |
+| `PATCH` | `/api/notifications/read-all` | Authenticated | Mark all own notifications as read |
+| `GET` | `/api/admin/dashboard/stats` | Admin | Live provider totals and booking counts grouped by status |
 | `GET` | `/api/admin/categories` | Admin | List service categories |
 | `POST` | `/api/admin/categories` | Admin | Create a service category |
 | `PATCH` | `/api/admin/categories/:id` | Admin | Update category visibility, featured state, image, description, or order |
@@ -106,15 +133,20 @@ All private endpoints use `Authorization: Bearer <JWT>`.
 | `PATCH` | `/api/admin/providers/:id/approve` | Admin | Approve pending application |
 | `PATCH` | `/api/admin/providers/:id/reject` | Admin | Reject with `{ "remarks": "..." }` |
 | `PATCH` | `/api/admin/providers/:id/feature` | Admin | Feature or unfeature an approved opted-in public profile |
+| `GET` | `/api/admin/services` | Admin | List catalog services and booking settings |
+| `PATCH` | `/api/admin/services/:id` | Admin | Enable/disable booking and set appointment duration |
+| `GET` | `/api/admin/bookings` | Admin | Search, filter, and paginate all bookings |
+| `GET` | `/api/admin/bookings/:id` | Admin | View booking details |
+| `PATCH` | `/api/admin/bookings/:id/cancel` | Admin | Cancel an active booking with a reason |
 | `GET` | `/api/health` | Public | API health check |
 
-Provider registration collects the provider's full name, email, phone number, and password. Provider profiles also support an optional date of birth and country, state, city, area, and address.
+Provider and customer registration collect a name, email, phone number, and password. Provider profiles also support an optional date of birth and country, state, city, area, and address.
 
 Provider list query parameters: `search`, `status`, `category`, `location`, `page`, `limit`. Location filtering checks country, state, city, service area, and address. Uploads are limited to JPEG, PNG, WebP, or PDF; profile photos must be images. Verification documents are tagged as identity proof, address proof, or a relevant certificate. At least one identity proof is required for submission. Files are stored under `backend/uploads` and are **not** served as public static files.
 
-The public website includes category and service browsing, search suggestions, a location selector, approved opted-in professional listings, About, How It Works, Become a Provider, Contact, Privacy, and Terms pages. Service catalog details are informational: ServeHub does not provide bookings, appointments, payments, ratings, or real-time availability. The Privacy and Terms pages are drafts and require owner/legal review before production use.
+The public website includes category and service browsing, search suggestions, a location selector, approved opted-in professional listings, and booking requests. Customers, providers, and admins have separate protected booking views. ServeHub does not process payments or provide ratings. In-app notifications are stored in MongoDB; email and real-time socket delivery are not configured. The Privacy and Terms pages are drafts and require owner/legal review before production use.
 
-The backend creates the initial category and informational service catalog with idempotent insert-only seed operations after connecting to MongoDB. Existing catalog edits are not overwritten. Admins can add, feature, restore, or archive categories in the protected dashboard.
+The backend creates the initial category and service catalog with idempotent insert-only seed operations after connecting to MongoDB. Existing catalog edits are not overwritten. Catalog services are not bookable until an admin enables them and sets a duration in the protected Services dashboard. No sample bookings or notifications are seeded. Admins can add, feature, restore, or archive categories in the protected dashboard.
 
 ## File structure
 
@@ -126,13 +158,14 @@ docs/               API collection and demonstration plan
 docs/screenshots/   Public landing, login, and registration screenshots
 ```
 
-Public page routes: `/`, `/about`, `/services`, `/categories`, `/services/category/:categorySlug`, `/services/:serviceSlug`, `/professionals`, `/professionals/:providerId`, `/how-it-works`, `/become-a-provider`, `/contact`, `/privacy`, and `/terms`. Authentication routes remain `/login`, `/admin/login`, and `/register`; protected provider and admin workspaces remain `/provider` and `/admin`.
+Public page routes: `/`, `/about`, `/services`, `/categories`, `/services/category/:categorySlug`, `/services/:serviceSlug`, `/professionals`, `/professionals/:providerId`, `/how-it-works`, `/become-a-provider`, `/contact`, `/privacy`, and `/terms`. Authentication routes include `/login`, `/admin/login`, `/register` (provider), and `/register/customer`; protected workspaces include `/provider`, `/provider/bookings`, `/customer/bookings`, `/admin`, and `/admin/bookings`.
 
 Screenshots: [Landing page](docs/screenshots/landing-page.png), [Login](docs/screenshots/login-page.png), and [Registration](docs/screenshots/registration-page.png).
 
 ## Verification
 
 ```powershell
+Push-Location backend; npm test; Pop-Location
 npm run build
 node --check backend/src/server.js
 ```

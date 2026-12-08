@@ -49,6 +49,16 @@ const reviewEventSchema = new mongoose.Schema({
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 });
 
+const availabilityIntervalSchema = new mongoose.Schema({
+  startTime: { type: String, required: true, match: /^([01]\d|2[0-3]):(00|30)$/ },
+  endTime: { type: String, required: true, match: /^([01]\d|2[0-3]):(00|30)$/ }
+}, { _id: false });
+
+const weeklyAvailabilitySchema = new mongoose.Schema({
+  dayOfWeek: { type: Number, required: true, min: 0, max: 6 },
+  intervals: { type: [availabilityIntervalSchema], default: [] }
+}, { _id: false });
+
 const providerSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true, index: true },
@@ -65,6 +75,8 @@ const providerSchema = new mongoose.Schema(
     workExperience: { type: [workExperienceSchema], default: [] },
     description: { type: String, trim: true, default: "", maxlength: 1500 },
     serviceLocation: { type: String, trim: true, default: "", maxlength: 300 },
+    timeZone: { type: String, trim: true, default: "UTC", maxlength: 100 },
+    weeklyAvailability: { type: [weeklyAvailabilitySchema], default: [] },
     documents: { type: [fileSchema], default: [] },
     applicationStatus: {
       type: String,

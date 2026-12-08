@@ -88,16 +88,6 @@
   background: #fff;
 }
 
-.sh-login__brand > span:last-child {
-  max-width: 90px;
-  color: rgba(235, 247, 239, 0.7);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
 .sh-login__story-copy {
   position: relative;
   z-index: 1;
@@ -130,7 +120,7 @@
   max-width: 515px;
   margin: 0;
   font-family: "Space Grotesk", "DM Sans", sans-serif;
-  font-size: clamp(47px, 5vw, 66px);
+  font-size: clamp(43px, 4.2vw, 58px);
   font-weight: 600;
   letter-spacing: -0.07em;
   line-height: 1.02;
@@ -169,116 +159,6 @@
   color: var(--sl-lime);
 }
 
-.sh-login__preview {
-  position: relative;
-  z-index: 1;
-  padding: 17px 18px 15px;
-  border: 1px solid rgba(226, 244, 233, 0.2);
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.075);
-  box-shadow: 0 18px 50px rgba(0, 16, 18, 0.1);
-  backdrop-filter: blur(12px);
-}
-
-.sh-login__preview-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sh-login__preview-icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--sl-lime);
-  background: rgba(196, 242, 125, 0.1);
-}
-
-.sh-login__preview-header > span:nth-child(2) {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.sh-login__preview-header small {
-  color: rgba(225, 242, 231, 0.58);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-.sh-login__preview-header strong {
-  color: #f6fbf7;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.sh-login__preview-label {
-  padding: 5px 8px;
-  border-radius: 20px;
-  color: #c4e7d2;
-  background: rgba(196, 242, 125, 0.1);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-}
-
-.sh-login__preview-items {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(226, 244, 233, 0.13);
-}
-
-.sh-login__preview-items > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: rgba(222, 239, 229, 0.72);
-  font-size: 8px;
-}
-
-.sh-login__preview-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-}
-
-.sh-login__preview-dot--mint {
-  background: #7dd8ac;
-}
-
-.sh-login__preview-dot--lime {
-  background: var(--sl-lime);
-}
-
-.sh-login__preview-dot--soft {
-  background: #9db8ac;
-}
-
-.sh-login__privacy {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 19px 0 0;
-  color: rgba(220, 239, 228, 0.57);
-  font-size: 9px;
-}
-
-.sh-login__privacy svg {
-  flex: 0 0 auto;
-  color: #a7d8bd;
-}
-
 .sh-login__main {
   display: flex;
   min-width: 0;
@@ -293,22 +173,8 @@
   max-width: 450px;
 }
 
-.sh-login__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #71817c;
-  font-size: 11px;
-  font-weight: 600;
-  transition: color 180ms ease;
-}
-
-.sh-login__back:hover {
-  color: #387558;
-}
-
 .sh-login__form-heading {
-  margin-top: 34px;
+  margin-top: 0;
 }
 
 .sh-login__form-icon {
@@ -481,7 +347,7 @@
   }
 
   .sh-login__story h1 {
-    font-size: clamp(46px, 5.2vw, 60px);
+    font-size: clamp(42px, 4.4vw, 54px);
   }
 
   .sh-login__main {
@@ -529,15 +395,6 @@
     font-size: 9px;
   }
 
-  .sh-login__preview {
-    display: none;
-  }
-
-  .sh-login__privacy {
-    margin-top: 18px;
-    font-size: 8px;
-  }
-
   .sh-login__main {
     padding: 34px 28px 48px;
     background: var(--sl-paper);
@@ -548,40 +405,39 @@
   }
 
   .sh-login__form-heading {
-    margin-top: 27px;
+    margin-top: 0;
   }
 }
 
 @media (max-width: 560px) {
   .sh-login__story {
-    padding: 20px 20px 18px;
+    padding: 18px 20px 20px;
   }
 
   .sh-login__brand {
     gap: 9px;
   }
 
-  .sh-login__brand > span:last-child {
-    max-width: 75px;
-    font-size: 7px;
-  }
-
   .sh-login__story-copy {
-    margin-top: 30px;
+    margin-top: 22px;
   }
 
   .sh-login__eyebrow {
-    margin-bottom: 13px;
+    margin-bottom: 11px;
     font-size: 8px;
   }
 
   .sh-login__story h1 {
-    font-size: clamp(40px, 10.8vw, 51px);
+    font-size: clamp(35px, 9.5vw, 42px);
   }
 
   .sh-login__story-description {
     font-size: 11px;
-    line-height: 1.7;
+    line-height: 1.6;
+  }
+
+  .sh-login__benefits {
+    display: none;
   }
 
   .sh-login__benefits {
@@ -591,16 +447,12 @@
     font-size: 9px;
   }
 
-  .sh-login__privacy {
-    margin-top: 15px;
-  }
-
   .sh-login__main {
     padding: 28px 20px 40px;
   }
 
   .sh-login__form-heading {
-    margin-top: 23px;
+    margin-top: 0;
   }
 
   .sh-login__form-eyebrow {

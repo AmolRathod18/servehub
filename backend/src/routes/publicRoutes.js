@@ -11,6 +11,7 @@ import {
   searchPublicCatalog
 } from "../controllers/catalogController.js";
 import { validate } from "../middleware/validate.js";
+import { listAvailableSlots, listBookableServices } from "../controllers/bookingController.js";
 import {
   catalogQueryRules,
   categorySlugRules,
@@ -20,6 +21,7 @@ import {
   searchQueryRules,
   serviceSlugRules
 } from "../validators/catalogValidators.js";
+import { bookingOptionsRules } from "../validators/bookingValidators.js";
 
 const router = Router();
 
@@ -30,6 +32,8 @@ router.get("/services/:slug", serviceSlugRules, validate, getPublicService);
 router.get("/search", searchQueryRules, validate, searchPublicCatalog);
 router.get("/locations", locationQueryRules, validate, listPublicLocations);
 router.get("/providers", providerQueryRules, validate, listPublicProviders);
+router.get("/providers/:id/booking-services", providerIdRules, validate, listBookableServices);
+router.get("/providers/:id/availability", bookingOptionsRules, validate, listAvailableSlots);
 router.get("/providers/:id/photo", providerIdRules, validate, getPublicProviderPhoto);
 router.get("/providers/:id", providerIdRules, validate, getPublicProvider);
 

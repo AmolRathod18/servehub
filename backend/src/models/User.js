@@ -11,8 +11,9 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true
     },
+    phone: { type: String, trim: true, default: "", maxlength: 30 },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ["provider", "admin"], default: "provider", required: true }
+    role: { type: String, enum: ["customer", "provider", "admin"], default: "provider", required: true }
   },
   { timestamps: true }
 );

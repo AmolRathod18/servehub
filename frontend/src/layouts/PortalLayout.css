@@ -225,3 +225,128 @@
 .portal-provider .portal-provider__main {
   min-height: calc(100vh - 64px);
 }
+
+.portal-provider__profile-menu {
+  position: relative;
+}
+
+.portal-provider__profile-trigger {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 4px 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #355a49;
+  background: transparent;
+}
+
+.portal-provider__profile-trigger:hover,
+.portal-provider__profile-trigger[aria-expanded="true"] {
+  border-color: #e2ebe5;
+  background: #f7faf8;
+}
+
+.portal-provider__profile-avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  color: #24553f;
+  background: #e5f2e8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.portal-provider__profile-name {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+}
+
+.portal-provider__profile-name strong {
+  color: #244338;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.portal-provider__profile-name small {
+  color: #87958e;
+  font-size: 9px;
+}
+
+.portal-provider__profile-dropdown {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 60;
+  width: min(270px, calc(100vw - 24px));
+  padding: 7px;
+  border: 1px solid #e1ebe5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 38px rgba(20, 54, 41, 0.14);
+}
+
+.portal-provider__profile-details {
+  display: grid;
+  gap: 3px;
+  padding: 10px 11px 12px;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.portal-provider__profile-details strong {
+  color: #244338;
+  font-size: 12px;
+}
+
+.portal-provider__profile-details span {
+  overflow: hidden;
+  color: #829088;
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+
+.portal-provider__profile-dropdown > a,
+.portal-provider__profile-dropdown > button {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: #52665c;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.portal-provider__profile-dropdown > a:hover {
+  color: #2e684b;
+  background: #f3f8f5;
+}
+
+.portal-provider__profile-dropdown > button {
+  margin-top: 5px;
+  border-top: 1px solid #edf2ef;
+  border-radius: 0 0 9px 9px;
+  color: #a34a44;
+}
+
+.portal-provider__profile-dropdown > button:hover {
+  background: #fff5f4;
+}
+
+@media (max-width: 640px) {
+  .portal-provider__profile-trigger {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+
+  .portal-provider__profile-name {
+    display: none;
+  }
+}

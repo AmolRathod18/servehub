@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, Check, LockKeyhole, ShieldCheck, UserRoundPlus } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -7,19 +7,21 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api.js";
 import "./RegisterPage.css";
 
-export default function RegisterPage() {
+export default function RegisterPage({ accountType = "provider" }) {
   const { register: createAccount } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [busy, setBusy] = useState(false);
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
   const password = watch("password");
+  const isCustomer = accountType === "customer";
 
   async function submit(values) {
     setBusy(true);
     try {
-      await createAccount({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), password: values.password });
-      toast.success("Account created. Let's complete your profile.");
-      navigate("/provider", { replace: true });
+      await createAccount({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), password: values.password, accountType });
+      toast.success(isCustomer ? "Customer account created. You can now book a service." : "Account created. Let's complete your profile.");
+      navigate(isCustomer ? location.state?.from?.pathname || "/customer/bookings" : "/provider", { replace: true });
     } catch (error) { toast.error(getErrorMessage(error)); }
     finally { setBusy(false); }
   }
@@ -33,19 +35,27 @@ export default function RegisterPage() {
           <span className="sh-register__brand-plate">
             <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
           </span>
-          <span>Provider onboarding</span>
+          <span>{isCustomer ? "Customer account" : "Provider onboarding"}</span>
         </Link>
 
         <div className="sh-register__story-copy">
-          <p className="sh-register__eyebrow"><span /> A better beginning for your work</p>
-          <h1 id="register-story-title">Your skills deserve <span>to be seen.</span></h1>
+          <p className="sh-register__eyebrow"><span /> {isCustomer ? "Find trusted local expertise" : "A better beginning for your work"}</p>
+          <h1 id="register-story-title">{isCustomer ? <>Find a professional.<br /><span>Book with confidence.</span></> : <>Your skills deserve <span>to be seen.</span></>}</h1>
           <p className="sh-register__story-description">
-            Build your professional profile, share your experience and take the first step through a clear, admin-reviewed process.
+            {isCustomer
+              ? "Create an account to request services, manage bookings and receive updates from verified professionals."
+              : "Build your professional profile, share your experience and take the first step through a clear, admin-reviewed process."}
           </p>
           <ul className="sh-register__benefits">
-            <li><Check size={15} /> A profile shaped around your work</li>
-            <li><Check size={15} /> Private document verification</li>
-            <li><Check size={15} /> Application updates in one place</li>
+            {isCustomer ? <>
+              <li><Check size={15} /> Book services from verified professionals</li>
+              <li><Check size={15} /> Track requests and booking status</li>
+              <li><Check size={15} /> Receive updates in your account</li>
+            </> : <>
+              <li><Check size={15} /> A profile shaped around your work</li>
+              <li><Check size={15} /> Private document verification</li>
+              <li><Check size={15} /> Application updates in one place</li>
+            </>}
           </ul>
         </div>
 
@@ -70,9 +80,9 @@ export default function RegisterPage() {
           <Link to="/" className="sh-register__back"><ArrowLeft size={16} /> Back to home</Link>
           <div className="sh-register__form-heading">
             <span className="sh-register__form-icon"><UserRoundPlus size={21} /></span>
-            <p className="sh-register__form-eyebrow">Create your provider account</p>
-            <h2 id="register-form-title">Start with the basics.</h2>
-            <p>Set up your login. You can complete your professional profile next.</p>
+            <p className="sh-register__form-eyebrow">{isCustomer ? "Create your customer account" : "Create your provider account"}</p>
+              <h2 id="register-form-title">Start with the basics.</h2>
+              <p>{isCustomer ? "Set up your login to request and manage service bookings." : "Set up your login. You can complete your professional profile next."}</p>
           </div>
 
           <form onSubmit={handleSubmit(submit)} className="sh-register__form">
@@ -150,11 +160,12 @@ export default function RegisterPage() {
             </label>
 
             <button type="submit" disabled={busy} className="sh-register__submit">
-              {busy ? "Creating account…" : "Create provider account"}
+              {busy ? "Creating account…" : isCustomer ? "Create customer account" : "Create provider account"}
               {!busy && <ArrowUpRight size={17} />}
             </button>
           </form>
 
+          <p className="sh-register__signin">{isCustomer ? "Want to offer services?" : "Looking to book a service?"} <Link to={isCustomer ? "/register" : "/register/customer"}>{isCustomer ? "Register as a provider" : "Create a customer account"} <ArrowUpRight size={13} /></Link></p>
           <p className="sh-register__signin">Already have an account? <Link to="/login">Sign in <ArrowUpRight size={13} /></Link></p>
           <p className="sh-register__form-privacy"><LockKeyhole size={13} /> Your details stay private and are used to set up your account.</p>
         </div>

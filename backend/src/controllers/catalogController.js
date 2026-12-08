@@ -172,6 +172,7 @@ export async function listPublicProviders(req, res, next) {
     }
     const locationFilter = buildPublicProviderLocationFilter(req.query.location);
     if (locationFilter.$or) filter.$or = locationFilter.$or;
+    if (locationFilter.$and) filter.$and = locationFilter.$and;
     const matchingUserIds = await getMatchingUserIds(req.query.query);
     if (matchingUserIds) filter.userId = { $in: matchingUserIds };
 

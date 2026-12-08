@@ -14,13 +14,18 @@ export function parseCatalogPagination(query = {}, defaultLimit = 12) {
 }
 
 export function buildPublicProviderLocationFilter(location) {
-  const safeLocation = escapeRegex(location);
-  if (!safeLocation) return {};
-  return {
+  const searchTerms = String(location || "")
+    .split(",")
+    .map((term) => escapeRegex(term))
+    .filter(Boolean);
+  if (!searchTerms.length) return {};
+
+  const filters = searchTerms.map((term) => ({
     $or: publicLocationFields.map((field) => ({
-      [field]: { $regex: safeLocation, $options: "i" }
+      [field]: { $regex: term, $options: "i" }
     }))
-  };
+  }));
+  return filters.length === 1 ? filters[0] : { $and: filters };
 }
 
 export function serializePublicProvider(provider) {

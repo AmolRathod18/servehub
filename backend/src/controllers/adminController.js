@@ -1,4 +1,5 @@
 import Provider from "../models/Provider.js";
+import Booking from "../models/Booking.js";
 import ServiceCategory from "../models/ServiceCategory.js";
 import User from "../models/User.js";
 import { getSubmissionIssues } from "../services/applicationService.js";
@@ -6,17 +7,26 @@ import { buildLocationFilter } from "../services/providerQueryService.js";
 
 export async function getStats(_req, res, next) {
   try {
-    const [total, statuses] = await Promise.all([
+    const [total, statuses, bookingStatuses] = await Promise.all([
       Provider.countDocuments(),
-      Provider.aggregate([{ $group: { _id: "$applicationStatus", count: { $sum: 1 } } }])
+      Provider.aggregate([{ $group: { _id: "$applicationStatus", count: { $sum: 1 } } }]),
+      Booking.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }])
     ]);
     const counts = Object.fromEntries(statuses.map(({ _id, count }) => [_id, count]));
+    const bookingCounts = Object.fromEntries(bookingStatuses.map(({ _id, count }) => [_id, count]));
     res.json({
       totalProviders: total,
       pendingApplications: counts.Pending || 0,
       approvedProviders: counts.Approved || 0,
       rejectedApplications: counts.Rejected || 0,
-      draftProfiles: counts.Draft || 0
+      draftProfiles: counts.Draft || 0,
+      totalBookings: bookingStatuses.reduce((sum, { count }) => sum + count, 0),
+      pendingBookings: bookingCounts.Pending || 0,
+      acceptedBookings: bookingCounts.Accepted || 0,
+      awaitingCustomerConfirmation: bookingCounts["Awaiting Customer Confirmation"] || 0,
+      completedBookings: (bookingCounts.Completed || 0) + (bookingCounts["Auto Confirmed"] || 0),
+      disputedBookings: bookingCounts.Disputed || 0,
+      closedBookings: (bookingCounts.Rejected || 0) + (bookingCounts.Cancelled || 0)
     });
   } catch (error) {
     next(error);

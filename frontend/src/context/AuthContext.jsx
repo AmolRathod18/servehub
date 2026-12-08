@@ -23,7 +23,9 @@ export function AuthProvider({ children }) {
   }, [saveSession]);
 
   const register = useCallback(async (details) => {
-    const { data } = await api.post("/auth/register", details);
+    const { accountType = "provider", ...registration } = details;
+    const endpoint = accountType === "customer" ? "/auth/register/customer" : "/auth/register";
+    const { data } = await api.post(endpoint, registration);
     saveSession(data);
     return data.user;
   }, [saveSession]);

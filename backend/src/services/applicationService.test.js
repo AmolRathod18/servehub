@@ -2,16 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canSubmitApplication,
+  getEditableProfileFields,
   getSubmissionIssues,
   isProfileEditable
 } from "./applicationService.js";
 import { buildLocationFilter } from "./providerQueryService.js";
 
-test("providers can edit profiles until approval but can only submit drafts and rejected applications", () => {
-  for (const status of ["Draft", "Pending", "Rejected"]) {
+test("providers can edit profiles in every application status but only submit drafts and rejected applications", () => {
+  for (const status of ["Draft", "Pending", "Approved", "Rejected"]) {
     assert.equal(isProfileEditable(status), true, `${status} profiles should be editable`);
+    assert.ok(getEditableProfileFields(status).includes("city"), `${status} providers should be able to update their city`);
+    assert.ok(getEditableProfileFields(status).includes("serviceLocation"), `${status} providers should be able to update their service area`);
   }
-  assert.equal(isProfileEditable("Approved"), false);
+  assert.deepEqual(getEditableProfileFields("Unknown"), []);
   assert.equal(canSubmitApplication("Draft"), true);
   assert.equal(canSubmitApplication("Rejected"), true);
   assert.equal(canSubmitApplication("Pending"), false);

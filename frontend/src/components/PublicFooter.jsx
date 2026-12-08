@@ -34,7 +34,7 @@ export default function PublicFooter() {
             </div>
             <div>
               <span className="sh-footer__label">Your account</span>
-              <Link to="/login">Provider login</Link>
+              <Link to="/login">Account login</Link>
               <Link to="/admin/login">Admin login</Link>
               <Link to="/register">Register as a provider</Link>
             </div>

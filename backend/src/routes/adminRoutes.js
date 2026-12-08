@@ -18,10 +18,22 @@ import {
   updateCategoryRules
 } from "../validators/catalogValidators.js";
 import { rejectionRules } from "../validators/providerValidators.js";
+import {
+  cancelAdminBooking,
+  getAdminBooking,
+  listAllBookings
+} from "../controllers/bookingController.js";
+import { listAdminServices, updateAdminService } from "../controllers/adminServiceController.js";
+import { adminBookingListRules, bookingIdRules, cancellationRules, serviceIdRules, updateBookableServiceRules } from "../validators/bookingValidators.js";
 
 const router = Router();
 router.use(authenticate, authorize("admin"));
 router.get("/dashboard/stats", getStats);
+router.get("/bookings", adminBookingListRules, validate, listAllBookings);
+router.get("/bookings/:id", bookingIdRules, validate, getAdminBooking);
+router.patch("/bookings/:id/cancel", bookingIdRules, cancellationRules, validate, cancelAdminBooking);
+router.get("/services", listAdminServices);
+router.patch("/services/:id", serviceIdRules, updateBookableServiceRules, validate, updateAdminService);
 router.get("/categories", listAdminCategories);
 router.post("/categories", createCategoryRules, validate, createAdminCategory);
 router.patch("/categories/:id", updateCategoryRules, validate, updateAdminCategory);

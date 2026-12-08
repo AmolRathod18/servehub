@@ -2,22 +2,19 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
-import LocationPicker from "./LocationPicker.jsx";
-import ServiceSearch from "./ServiceSearch.jsx";
 
 export default function PublicHeader() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const destination = user ? (user.role === "admin" ? "/admin" : "/provider") : "/register";
-  const isAccountPage = ["/login", "/admin/login", "/register"].includes(pathname);
+  const destination = user ? (user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider") : "/register";
 
   function closeMenu() {
     setMenuOpen(false);
   }
 
   return (
-    <header id="top" className="sh-header">
+    <header id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
       <div className="sh-shell sh-header__inner">
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>
@@ -45,14 +42,10 @@ export default function PublicHeader() {
             <NavLink to="/contact" onClick={closeMenu}>Contact Us</NavLink>
             {!user && <NavLink to="/login" className="sh-nav__login" onClick={closeMenu}>Login</NavLink>}
             <NavLink to={destination} className="sh-button sh-button--nav" onClick={closeMenu}>
-              {user ? "Dashboard" : "Register"}<ArrowUpRight size={16} />
+              {user ? user.role === "customer" ? "My Bookings" : "Dashboard" : "Register"}<ArrowUpRight size={16} />
             </NavLink>
           </nav>
         </div>
-        {!isAccountPage && <div className="sh-header__tools">
-          <LocationPicker />
-          <ServiceSearch compact />
-        </div>}
       </div>
     </header>
   );

@@ -18,8 +18,26 @@ export async function register(req, res, next) {
     const email = req.body.email.toLowerCase().trim();
     if (await User.exists({ email })) return res.status(409).json({ message: "An account with this email already exists" });
     const passwordHash = await bcrypt.hash(req.body.password, 12);
-    const user = await User.create({ name: req.body.name.trim(), email, passwordHash, role: "provider" });
+    const user = await User.create({ name: req.body.name.trim(), email, phone: req.body.phone.trim(), passwordHash, role: "provider" });
     await Provider.create({ userId: user.id, phone: req.body.phone.trim() });
+    res.status(201).json({ token: createToken(user), user: userResponse(user) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function registerCustomer(req, res, next) {
+  try {
+    const email = req.body.email.toLowerCase().trim();
+    if (await User.exists({ email })) return res.status(409).json({ message: "An account with this email already exists" });
+    const passwordHash = await bcrypt.hash(req.body.password, 12);
+    const user = await User.create({
+      name: req.body.name.trim(),
+      email,
+      phone: req.body.phone.trim(),
+      passwordHash,
+      role: "customer"
+    });
     res.status(201).json({ token: createToken(user), user: userResponse(user) });
   } catch (error) {
     next(error);

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAuth } from "./context/AuthContext.jsx";
@@ -21,15 +22,21 @@ import {
   TermsPage
 } from "./pages/StaticInfoPages.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
-import ProviderDashboard from "./pages/ProviderDashboard.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminProviders from "./pages/AdminProviders.jsx";
 import AdminProviderDetails from "./pages/AdminProviderDetails.jsx";
 import AdminCategories from "./pages/AdminCategories.jsx";
+import CustomerBookings from "./pages/CustomerBookings.jsx";
+import AdminBookings from "./pages/AdminBookings.jsx";
+import AdminServices from "./pages/AdminServices.jsx";
+import ProviderBookings from "./pages/ProviderBookings.jsx";
+
+const ProviderDashboard = lazy(() => import("./pages/ProviderDashboard.jsx"));
 
 function HomeRedirect() {
   const { user } = useAuth();
-  return <Navigate to={user ? user.role === "admin" ? "/admin" : "/provider" : "/"} replace />;
+  const destination = user?.role === "admin" ? "/admin" : user?.role === "customer" ? "/customer/bookings" : "/provider";
+  return <Navigate to={user ? destination : "/"} replace />;
 }
 
 export default function App() {
@@ -50,18 +57,27 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register/customer" element={<RegisterPage accountType="customer" />} />
+      </Route>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/admin/login" element={<LoginPage />} />
+      <Route element={<RouteGuard role="customer" />}>
+        <Route element={<PortalLayout role="customer" />}>
+          <Route path="/customer/bookings" element={<CustomerBookings />} />
+        </Route>
       </Route>
       <Route element={<RouteGuard role="provider" />}>
         <Route element={<PortalLayout role="provider" />}>
-          <Route path="/provider" element={<ProviderDashboard />} />
+          <Route path="/provider" element={<Suspense fallback={<div className="grid min-h-64 place-items-center text-sm text-slate-500">Loading provider dashboard…</div>}><ProviderDashboard /></Suspense>} />
+          <Route path="/provider/bookings" element={<ProviderBookings />} />
         </Route>
       </Route>
       <Route element={<RouteGuard role="admin" />}>
         <Route element={<PortalLayout role="admin" />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/bookings" element={<AdminBookings />} />
+          <Route path="/admin/services" element={<AdminServices />} />
           <Route path="/admin/providers" element={<AdminProviders />} />
           <Route path="/admin/providers/:id" element={<AdminProviderDetails />} />
           <Route path="/admin/categories" element={<AdminCategories />} />

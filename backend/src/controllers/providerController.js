@@ -5,15 +5,11 @@ import ServiceCategory from "../models/ServiceCategory.js";
 import { uploadDirectory } from "../middleware/upload.js";
 import {
   canSubmitApplication,
+  getEditableProfileFields,
   getSubmissionIssues,
   isProfileEditable,
   serializeFile
 } from "../services/applicationService.js";
-
-const allowedProfileFields = [
-  "phone", "dateOfBirth", "address", "country", "city", "state", "serviceCategories", "skills", "experience",
-  "workExperience", "description", "serviceLocation"
-];
 
 async function findMine(userId) {
   const provider = await Provider.findOne({ userId });
@@ -37,10 +33,11 @@ export async function getMyProfile(req, res, next) {
 export async function updateMyProfile(req, res, next) {
   try {
     const provider = await findMine(req.user.id);
-    if (!isProfileEditable(provider.applicationStatus)) {
+    const editableFields = getEditableProfileFields(provider.applicationStatus);
+    if (!editableFields.length) {
       return res.status(409).json({ message: "This application cannot be edited in its current status" });
     }
-    if (Array.isArray(req.body.serviceCategories)) {
+    if (editableFields.includes("serviceCategories") && Array.isArray(req.body.serviceCategories)) {
       const activeCategories = await ServiceCategory.find({
         name: { $in: req.body.serviceCategories },
         active: true
@@ -53,7 +50,7 @@ export async function updateMyProfile(req, res, next) {
         return res.status(400).json({ message: "Choose an active service category" });
       }
     }
-    for (const field of allowedProfileFields) {
+    for (const field of editableFields) {
       if (Object.hasOwn(req.body, field)) provider[field] = req.body[field];
     }
     await provider.save();
