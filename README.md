@@ -50,7 +50,6 @@ For production frontend assets, use `npm run build`. Start the API with `npm sta
 | `MONGODB_URI` | MongoDB connection string |
 | `JWT_SECRET` | Secret used to sign access tokens (minimum 32 characters) |
 | `JWT_EXPIRES_IN` | JWT lifetime (default `7d`) |
-| `CLIENT_URL` | Allowed frontend origin(s), comma-separated |
 | `GOOGLE_CLIENT_ID` | Web OAuth client ID accepted by the backend token verifier |
 | `GOOGLE_CLIENT_SECRET` | Optional server-only credential; not used by the Google ID-token flow |
 | `ADMIN_NAME` | Name for the seeded administrator |
@@ -73,6 +72,33 @@ Never commit `.env`. Email/password provider registration creates provider accou
 6. Google ID-token verification uses the client ID and does not require the OAuth client secret. If Google provides a secret, keep it server-side only; never use a `VITE_` variable for it.
 
 The login screen lets new users choose Customer or Provider. This choice is used only when creating a new account; existing accounts keep their stored role. Provider Google sign-ups begin with a Draft provider profile. Admin accounts must continue to use the administrator password login.
+
+## Deployment
+
+### Render backend
+
+Configure the Web Service with the repository root directory set to `backend`, build command `npm ci`, start command `npm start`, and health check path `/api/health`. If the service root directory is the repository root instead, use `npm ci --prefix backend` as the build command and `npm start --prefix backend` as the start command so backend dependencies are installed.
+
+Set these Render environment variables:
+
+- `NODE_ENV=production`
+- `MONGODB_URI`
+- `JWT_SECRET` (at least 32 characters)
+- `GOOGLE_CLIENT_ID` (same Web Client ID configured in Vercel)
+- `JWT_EXPIRES_IN` (optional; defaults to `7d`)
+
+Render supplies `PORT`; the server listens on that value and falls back to `5000` for local development. Google sign-in uses the ID-token popup flow, so `GOOGLE_CLIENT_SECRET` and a backend callback URL are not required. Startup failures include the original error for Render logs; Google configuration remains optional at startup.
+
+### Vercel frontend
+
+Set the project root directory to `frontend`, build command to `npm run build`, and output directory to `dist`. The included `frontend/vercel.json` rewrites client-side routes to the Vite entry point so direct navigation to `/services` works. Set:
+
+- `VITE_API_URL=https://servehub-backend-f1e9.onrender.com/api`
+- `VITE_GOOGLE_CLIENT_ID` (same Web Client ID configured in Render)
+
+Redeploy after changing Vercel environment variables. Axios requests use paths such as `/public/providers`, so the `/api` prefix belongs in `VITE_API_URL` exactly once. Authentication uses Bearer JWT headers; cookies are not required.
+
+The backend CORS allowlist is restricted to `https://servehub-dusky.vercel.app` and `http://localhost:5173`. Google Cloud Console must list the Vercel site and local development origin as Authorized JavaScript origins. The popup flow does not use a redirect URI.
 
 ## Application workflow
 

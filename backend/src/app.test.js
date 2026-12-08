@@ -19,6 +19,51 @@ test("health endpoint responds without a database connection", async (t) => {
   assert.deepEqual(await response.json(), { status: "ok", service: "servehub-api" });
 });
 
+test("CORS allows the production frontend and local development origin", async (t) => {
+  const baseUrl = await createServer(t);
+
+  for (const origin of ["https://servehub-dusky.vercel.app", "http://localhost:5173"]) {
+    const response = await fetch(`${baseUrl}/api/health`, { headers: { Origin: origin } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+  }
+});
+
+test("CORS preflight allows API methods and authorization headers", async (t) => {
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/providers/me`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://servehub-dusky.vercel.app",
+      "Access-Control-Request-Method": "PATCH",
+      "Access-Control-Request-Headers": "authorization,content-type"
+    }
+  });
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://servehub-dusky.vercel.app");
+  assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+  assert.deepEqual(
+    response.headers.get("access-control-allow-methods").split(",").map((method) => method.trim()),
+    ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+  );
+  assert.deepEqual(
+    response.headers.get("access-control-allow-headers").toLowerCase().split(",").map((header) => header.trim()).sort(),
+    ["authorization", "content-type"]
+  );
+});
+
+test("CORS does not grant access to unlisted browser origins", async (t) => {
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: "https://untrusted.example" }
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+});
+
 test("protected customer, provider, admin, and notification routes reject requests without a JWT", async (t) => {
   const baseUrl = await createServer(t);
   const [customerResponse, completionResponse, issueResponse, reviewResponse, providerResponse, adminResponse, notificationsResponse] = await Promise.all([

@@ -13,8 +13,8 @@ try {
   await connectDatabase();
   await ensureDefaultCatalog();
   startCompletionConfirmationWorker();
-  app.listen(port, () => console.log(`ServeHub API listening on http://localhost:${port}`));
+  app.listen(port, () => console.log(`ServeHub API listening on port ${port}`));
 } catch (error) {
-  console.error(`Startup failed: ${error.message}`);
+  console.error("ServeHub API startup failed:", error);
   process.exit(1);
 }
