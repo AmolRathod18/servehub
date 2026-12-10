@@ -1,7 +1,8 @@
 # Durable uploads and recovery
 
 Render Free does not preserve its local disk. With `UPLOAD_STORAGE=mongo`,
-new photo and document bytes are stored in the existing MongoDB database.
+new photo and document bytes are stored in the existing MongoDB database. A blank
+setting defaults to MongoDB on Render (except PR previews), and disk elsewhere.
 The API writes the file and profile reference in the same transaction. MongoDB
 must be a replica set (Atlas is supported). The file size limit remains 5 MiB
 by default, with a hard 10 MiB cap to fit MongoDB's per-document limit.
@@ -37,7 +38,7 @@ The script never overwrites a stored blob, updates a provider, or reads
 verification documents. It checks source type and size and verifies restored
 bytes against the source. Do not publish test or private photos.
 
-Only after protecting the existing uploads, deploy with `UPLOAD_STORAGE=mongo`
+Only after protecting the existing uploads, deploy with MongoDB upload storage enabled
 and verify the restored public image URLs return an image. Then confirm a new
 test upload remains available across a restart and confirm that private
 documents are inaccessible without authorization. If those checks fail, stop

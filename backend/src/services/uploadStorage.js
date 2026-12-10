@@ -4,7 +4,12 @@ import StoredUpload from "../models/StoredUpload.js";
 import { maxUploadBytes, uploadDirectory } from "../middleware/upload.js";
 
 export function durableUploadsEnabled() {
-  return process.env.UPLOAD_STORAGE === "mongo";
+  const mode = process.env.UPLOAD_STORAGE?.trim();
+  if (mode) {
+    if (mode !== "mongo" && mode !== "disk") throw new Error("UPLOAD_STORAGE must be mongo or disk");
+    return mode === "mongo";
+  }
+  return process.env.RENDER === "true" && process.env.IS_PULL_REQUEST !== "true";
 }
 
 export function legacyUploadPath(filename, directory = uploadDirectory) {
