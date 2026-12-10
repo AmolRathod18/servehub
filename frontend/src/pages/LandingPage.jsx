@@ -21,8 +21,9 @@ import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
 import api, { getErrorMessage } from "../services/api.js";
 import ServiceSearch from "../components/ServiceSearch.jsx";
-import { EmptyCatalog, ProviderCard, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import { ProviderCard } from "../components/PublicCatalogCards.jsx";
 import HomeCategoryShowcase from "../components/HomeCategoryShowcase.jsx";
+import HomeServiceSpotlight from "../components/HomeServiceSpotlight.jsx";
 import "./LandingPage.css";
 
 const steps = [
@@ -95,57 +96,6 @@ function Reveal({ children, className = "", delay = 0 }) {
   return (
     <div ref={elementRef} className={`sh-reveal ${className}`.trim()} style={{ "--reveal-delay": `${delay}ms` }}>
       {children}
-    </div>
-  );
-}
-
-function SpotlightCarousel({ services }) {
-  const carouselRef = useRef(null);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (services.length < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const timer = window.setInterval(() => {
-      const carousel = carouselRef.current;
-      if (!carousel || carousel.scrollWidth <= carousel.clientWidth) return;
-
-      const card = carousel.querySelector(".sh-catalog-service");
-      const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
-      const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 1;
-      carousel.scrollTo({
-        left: atEnd ? 0 : carousel.scrollLeft + distance,
-        behavior: "smooth",
-      });
-    }, 6000);
-    return () => window.clearInterval(timer);
-  }, [paused, services.length]);
-
-  function move(direction) {
-    const carousel = carouselRef.current;
-    if (!carousel) return;
-    const card = carousel.querySelector(".sh-catalog-service");
-    const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    carousel.scrollBy({ left: direction * distance, behavior });
-  }
-
-  return (
-    <div
-      className="sh-spotlight"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-      }}
-    >
-      <div className="sh-spotlight__controls">
-        <button type="button" aria-label="Previous featured service" disabled={services.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button>
-        <button type="button" aria-label="Next featured service" disabled={services.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button>
-      </div>
-      <div ref={carouselRef} className="sh-spotlight__track" aria-label="Featured service highlights">
-        {services.map((service) => <ServiceCard key={service.slug} service={service} />)}
-      </div>
     </div>
   );
 }
@@ -235,6 +185,8 @@ export default function LandingPage() {
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [catalogServices, setCatalogServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState(false);
   const [featuredProviders, setFeaturedProviders] = useState([]);
   const [recentProviders, setRecentProviders] = useState([]);
   const [catalogError, setCatalogError] = useState("");
@@ -261,7 +213,8 @@ export default function LandingPage() {
       .finally(() => { if (!signal.aborted) setCategoriesLoading(false); });
     api.get("/public/services", { params: { sort: "featured", limit: 6 }, signal })
       .then(({ data }) => { if (!signal.aborted) setCatalogServices(data.services); })
-      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+      .catch(() => { if (!signal.aborted) setServicesError(true); })
+      .finally(() => { if (!signal.aborted) setServicesLoading(false); });
     api.get("/public/providers", { params: { featured: true, limit: 3 }, signal })
       .then(({ data }) => { if (!signal.aborted) setFeaturedProviders(data.providers); })
       .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
@@ -324,12 +277,7 @@ export default function LandingPage() {
 
         <HomeCategoryShowcase categories={categories} loading={categoriesLoading} error={catalogError} />
 
-        <section className="sh-public-section sh-public-section--muted" aria-labelledby="featured-services-title">
-          <div className="sh-shell">
-            <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">In the spotlight</p><h2 id="featured-services-title">Explore featured expertise.</h2></div><Link className="sh-inline-link" to="/services">Browse all services <ArrowRight size={16} /></Link></div>
-            {catalogServices.length ? <SpotlightCarousel services={catalogServices} /> : <EmptyCatalog title="No service highlights published yet">Browse categories to explore professional skills and profiles.</EmptyCatalog>}
-          </div>
-        </section>
+        <HomeServiceSpotlight services={catalogServices} loading={servicesLoading} error={servicesError} />
 
         {featuredProviders.length > 0 && <section className="sh-public-section" aria-labelledby="featured-professionals-title">
           <div className="sh-shell">

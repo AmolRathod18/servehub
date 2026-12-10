@@ -610,51 +610,6 @@
   background: #e4f2e8;
 }
 
-.sh-spotlight__controls {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: -7px 0 12px;
-}
-
-.sh-spotlight__controls button {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid #dfe8e3;
-  border-radius: 50%;
-  color: #275b43;
-  background: #fff;
-  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
-}
-
-.sh-spotlight__controls button:hover:not(:disabled) {
-  border-color: #c4f27d;
-  color: #173c2c;
-  background: #c4f27d;
-}
-
-.sh-spotlight__controls button:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.sh-spotlight__track {
-  display: flex;
-  gap: 18px;
-  overflow-x: auto;
-  padding: 1px 1px 12px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-  scrollbar-color: #b7c8bb transparent;
-}
-
-.sh-spotlight__track > .sh-catalog-service {
-  flex: 0 0 min(340px, calc(33.333% - 12px));
-  scroll-snap-align: start;
-}
-
 .sh-catalog-filters {
   display: grid;
   grid-template-columns: minmax(180px, 1.3fr) repeat(2, minmax(150px, 0.8fr));
@@ -1538,10 +1493,6 @@
 
   .sh-catalog-category--compact .sh-catalog-category__copy strong {
     font-size: 12px;
-  }
-
-  .sh-spotlight__track > .sh-catalog-service {
-    flex-basis: min(300px, 84vw);
   }
 
   .sh-catalog-filters {
