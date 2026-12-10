@@ -2193,6 +2193,16 @@
     color: #304641;
   }
 
+  .sh-nav--open > a:not(.sh-button):is(:hover, :focus-visible) {
+    color: #173d30;
+    background-color: #edf6ef;
+  }
+
+  .sh-nav--open > a:focus-visible {
+    outline: 2px solid #347352;
+    outline-offset: -2px;
+  }
+
   .sh-nav__login {
     margin-left: 0;
   }
