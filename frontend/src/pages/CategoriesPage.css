@@ -1,0 +1,60 @@
+.sh-category-index { background: #f9f8f3; }
+.sh-category-index__section { padding-block: clamp(32px, 5vw, 68px); }
+.sh-category-index__heading, .sh-category-index__tools {
+  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px;
+}
+.sh-category-index__heading h2 {
+  margin-top: 5px; color: #153b2f; font: 700 clamp(1.65rem, 3vw, 2.45rem)/1.12 "Space Grotesk", system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
+.sh-category-index__heading .sh-inline-link {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: #285b43;
+}
+.sh-category-index__tools {
+  margin-block: 20px 22px; padding: 14px clamp(12px, 2vw, 20px);
+  border: 1px solid #dbe4d8; border-radius: 16px; background: #fff;
+}
+.sh-category-index__tools label {
+  display: grid; flex: 0 1 400px; gap: 5px; min-width: 0;
+  color: #1c4235; font-size: .85rem; font-weight: 700;
+}
+.sh-category-index__input {
+  display: flex; align-items: center; gap: 9px; padding-inline: 12px;
+  min-height: 44px; border: 1px solid #a8bbac; border-radius: 10px; color: #2d654c;
+}
+.sh-category-index__input svg { flex: none; }
+.sh-category-index__input:focus-within { outline: 2px solid #2d6747; outline-offset: 2px; }
+.sh-category-index__input input {
+  flex: 1; min-width: 0; min-height: 44px; outline: none; background: transparent;
+  color: #173b30; font-size: .95rem; font-weight: 500; line-height: 1.4;
+}
+.sh-category-index__input input::placeholder, .sh-category-index__tools p { color: #486357; }
+.sh-category-index__tools p { padding-bottom: 10px; font-size: .88rem; }
+.sh-category-index .sh-catalog-category-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2vw, 22px);
+}
+.sh-category-index .sh-catalog-category {
+  min-width: 0; min-height: clamp(220px, 23vw, 286px); border-radius: 16px;
+  background-color: #204639; overflow-wrap: anywhere;
+}
+.sh-category-index .sh-catalog-category:focus-visible,
+.sh-category-index .sh-inline-link:focus-visible,
+.sh-category-index__state button:focus-visible { outline: 2px solid #2d6747; outline-offset: 4px; }
+.sh-category-index__state {
+  display: grid; justify-items: center; gap: 8px; margin-top: 20px; padding: clamp(24px, 5vw, 50px) 12px;
+  border: 1px solid #dbe4d8; border-radius: 16px; background: #fff; text-align: center; color: #486357;
+}
+.sh-category-index__state h3 { color: #173b30; font-size: 1.15rem; font-weight: 700; }
+.sh-category-index__state button {
+  min-height: 44px; margin-top: 6px; padding: 7px 16px; border: 1px solid #507660;
+  border-radius: 999px; color: #173b30; font-weight: 700;
+}
+.sh-category-index__state button:hover { background: #e2eedc; }
+@media (max-width: 860px) {
+  .sh-category-index .sh-catalog-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 535px) {
+  .sh-category-index .sh-catalog-category-grid { grid-template-columns: minmax(0, 1fr); }
+  .sh-category-index__tools label { flex-basis: 100%; }
+  .sh-category-index__tools p { padding-bottom: 0; }
+}

@@ -1,0 +1,76 @@
+.sh-services-catalog__body { padding-block: clamp(26px, 5vw, 68px); }
+.sh-services-catalog__filters {
+  margin-bottom: 20px;
+  padding: clamp(14px, 2.5vw, 23px);
+  border: 1px solid #d9e5d7;
+  border-radius: 16px;
+  background: #fff;
+}
+.sh-services-catalog__filter-top,
+.sh-services-catalog__results,
+.sh-services-catalog__filter-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 14px;
+}
+.sh-services-catalog__filter-top h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #214f3e;
+  font-size: .97rem;
+  font-weight: 750;
+}
+.sh-services-catalog__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.sh-services-catalog__fields label { display: grid; min-width: 0; gap: 6px; color: #2b5041; font-size: .81rem; font-weight: 650; }
+.sh-services-catalog__fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #b9cdbf;
+  border-radius: 9px;
+  padding: 8px 11px;
+  background: #f8fbf7;
+  color: #153b2f;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.sh-services-catalog__search { position: relative; display: block; }
+.sh-services-catalog__search > svg { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); pointer-events: none; color: #527563; }
+.sh-services-catalog__search > input { padding-left: 34px; }
+.sh-services-catalog__action {
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid #9db6a6;
+  border-radius: 9px;
+  color: #25553e;
+  background: #f7faf5;
+  font-size: .81rem;
+  font-weight: 750;
+}
+.sh-services-catalog__action:hover { background: #e8f2e6; }
+.sh-services-catalog :is(input, select, button, a):focus-visible { outline: 2px solid #29714a; outline-offset: 2px; }
+.sh-services-catalog__filter-warning { margin-top: 11px; font-size: .83rem; color: #4c6257; }
+.sh-services-catalog__results { margin: 25px 0 13px; }
+.sh-services-catalog__results h2 { color: #173b30; font-size: clamp(1.22rem, 2.4vw, 1.8rem); font-weight: 750; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.sh-services-catalog__results > span { border-radius: 999px; padding: 5px 10px; color: #2a6047; background: #e9f3e6; font-size: .82rem; font-weight: 700; }
+.sh-services-catalog__state { display: grid; justify-items: center; gap: 11px; }
+.sh-services-catalog__state > :first-child { width: 100%; }
+.sh-services-catalog .sh-catalog-service { border-color: #d9e5d7; }
+.sh-services-catalog .sh-catalog-service__body { padding: clamp(14px, 2vw, 19px); }
+.sh-services-catalog .sh-catalog-service__description { color: #446254; }
+.sh-services-catalog .sh-catalog-pagination button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 41px; }
+@media (max-width: 720px) {
+  .sh-services-catalog__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-services-catalog__fields label:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 415px) {
+  .sh-services-catalog__fields { grid-template-columns: minmax(0, 1fr); }
+}
