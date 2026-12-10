@@ -43,6 +43,7 @@ function setHttpError(message, status) {
 
 async function loadScopedBookings(filter, query) {
   const { page, limit } = pagination(query);
+  if (query.bookingId) filter = { ...filter, _id: query.bookingId };
   const [bookings, total] = await Promise.all([
     Booking.find(filter).sort({ startsAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit)
       .populate({
@@ -470,6 +471,23 @@ export async function reportCustomerBookingIssue(req, res, next) {
         type: "booking_completion_disputed",
         title: "Service issue reported",
         message: (booking) => `A customer reported an issue with booking ${booking.bookingCode}`
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resolveAdminBookingDispute(req, res, next) {
+  try {
+    await updateBooking(req, res, {
+      nextStatus: "Resolved",
+      reason: req.body.note,
+      mode: "admin",
+      notification: {
+        type: "booking_dispute_resolved",
+        title: "Booking dispute resolved",
+        message: (booking) => `An administrator resolved the dispute for booking ${booking.bookingCode}.`
       }
     });
   } catch (error) {

@@ -15,6 +15,7 @@ const notificationSchema = new mongoose.Schema({
       "booking_completion_reminder",
       "booking_completion_confirmed",
       "booking_completion_disputed",
+      "booking_dispute_resolved",
       "booking_auto_confirmed"
     ],
     required: true

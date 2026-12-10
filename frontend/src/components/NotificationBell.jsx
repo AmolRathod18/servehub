@@ -3,6 +3,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { getBookingNotificationUrl } from "../services/bookingLinks.js";
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -67,7 +68,7 @@ export default function NotificationBell() {
       }
     }
     setOpen(false);
-    navigate(user.role === "admin" ? "/admin/bookings" : user.role === "customer" ? "/customer/bookings" : "/provider/bookings");
+    navigate(getBookingNotificationUrl(user.role, notification.bookingId));
   }
 
   return (
