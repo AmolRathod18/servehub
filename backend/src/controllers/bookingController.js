@@ -43,6 +43,7 @@ function setHttpError(message, status) {
 
 async function loadScopedBookings(filter, query) {
   const { page, limit } = pagination(query);
+  if (query.bookingId) filter = { ...filter, _id: query.bookingId };
   const [bookings, total] = await Promise.all([
     Booking.find(filter).sort({ startsAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit)
       .populate({

@@ -51,6 +51,7 @@ export const customerReviewRules = [
 ];
 
 export const bookingListRules = [
+  query("bookingId").optional().isString().bail().isMongoId().withMessage("Choose a valid booking"),
   query("status").optional().isIn([
     "Pending",
     "Accepted",

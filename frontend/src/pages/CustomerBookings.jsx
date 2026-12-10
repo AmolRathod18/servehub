@@ -10,7 +10,8 @@ import {
   Star,
   UserRound
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { getFocusedBookingId } from "../services/bookingLinks.js";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 
@@ -242,7 +243,8 @@ export function CustomerBookingCard({
   onCancel,
   onConfirmCompletion,
   onReportIssue,
-  onSubmitReview
+  onSubmitReview,
+  focused = false
 }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewRating, setReviewRating] = useState(0);
@@ -308,7 +310,7 @@ export function CustomerBookingCard({
 
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
 
-        <aside className={`rounded-2xl border p-4 sm:p-5 ${statusPanelClasses[displayStatus] || "border-slate-200 bg-slate-50"}`}>
+        <aside className={`rounded-2xl border p-4 sm:p-5 ${statusPanelClasses[displayStatus] || "border-slate-200 bg-slate-50"} ${focused && responseWindowOpen ? "ring-2 ring-brand/30" : ""}`}>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Next step</p>
           <h3 className="mt-1 text-base font-bold text-slate-900">{getNextStepTitle(displayStatus)}</h3>
           <p className="mt-2 text-sm leading-6 text-slate-700">{getStatusMessage(booking, displayStatus, now)}</p>
@@ -384,6 +386,8 @@ export function CustomerBookingCard({
 }
 
 export default function CustomerBookings() {
+  const [searchParams] = useSearchParams();
+  const bookingId = getFocusedBookingId(searchParams);
   const [bookings, setBookings] = useState([]);
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -392,23 +396,28 @@ export default function CustomerBookings() {
   const [actionBusyId, setActionBusyId] = useState("");
   const [now, setNow] = useState(() => new Date());
 
-  async function loadBookings(requestedPage = page, requestedFilter = filter) {
+  async function loadBookings(requestedPage = page, requestedFilter = filter, signal) {
     setLoading(true);
     try {
       const params = { page: requestedPage, limit: 12 };
-      if (requestedFilter === "Upcoming") params.upcoming = true;
+      if (bookingId) Object.assign(params, { bookingId, page: 1, limit: 1 });
+      else if (requestedFilter === "Upcoming") params.upcoming = true;
       else if (requestedFilter !== "All") params.status = requestedFilter;
-      const { data } = await api.get("/customer/bookings", { params });
-      setBookings(data.bookings);
+      const { data } = await api.get("/customer/bookings", { params, signal });
+      setBookings(bookingId ? data.bookings.filter((booking) => booking.id === bookingId) : data.bookings);
       setPagination(data.pagination);
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      if (!signal?.aborted) toast.error(getErrorMessage(error));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
-  useEffect(() => { loadBookings(); }, [page, filter]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadBookings(page, filter, controller.signal);
+    return () => controller.abort();
+  }, [page, filter, bookingId]);
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
@@ -488,7 +497,12 @@ export default function CustomerBookings() {
       <Link to="/professionals" className="btn-primary"><ArrowUpRight size={16} />Find a professional</Link>
     </header>
 
-    <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    {bookingId && <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm">
+      <span className="font-semibold text-emerald-900">Booking from notification</span>
+      <Link className="font-semibold text-brand underline" to="/customer/bookings">Back to all bookings</Link>
+    </div>}
+
+    {!bookingId && <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <label className="grid w-full grid-cols-[36px_1fr] items-center gap-x-3 gap-y-2 sm:flex sm:w-auto">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"><Filter size={16} /></span>
         <span className="text-sm font-semibold text-slate-700">Filter bookings</span>
@@ -497,7 +511,7 @@ export default function CustomerBookings() {
         </select>
       </label>
       <p className="w-full text-xs text-slate-500 sm:w-auto"><strong className="text-slate-700">{pagination.total}</strong> {pagination.total === 1 ? "booking" : "bookings"}</p>
-    </div>
+    </div>}
 
     {loading ? <div className="mt-5 grid min-h-64 place-items-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">
       <span className="flex items-center gap-2"><LoaderCircle className="animate-spin" size={18} />Loading your bookings…</span>
@@ -507,12 +521,13 @@ export default function CustomerBookings() {
         booking={booking}
         now={now}
         actionBusyId={actionBusyId}
+        focused={Boolean(bookingId)}
         onCancel={cancel}
         onConfirmCompletion={confirmCompletion}
         onReportIssue={reportIssue}
         onSubmitReview={submitReview}
       />)}
-      {pagination.pages > 1 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      {!bookingId && pagination.pages > 1 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
         <span className="text-xs text-slate-500">Page {page} of {pagination.pages}</span>
         <div className="flex gap-2">
           <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
@@ -521,7 +536,7 @@ export default function CustomerBookings() {
       </div>}
     </div> : <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500"><CalendarDays size={22} /></span>
-      <h2 className="mt-4 text-lg font-bold text-slate-900">No {filter === "All" ? "" : `${filter.toLowerCase()} `}bookings found</h2>
+      <h2 className="mt-4 text-lg font-bold text-slate-900">{bookingId ? "Booking not available" : `No ${filter === "All" ? "" : `${filter.toLowerCase()} `}bookings found`}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">When you book a verified professional, the request and all updates will appear here.</p>
       <Link to="/professionals" className="btn-primary mt-5"><ArrowUpRight size={16} />Browse professionals</Link>
     </div>}

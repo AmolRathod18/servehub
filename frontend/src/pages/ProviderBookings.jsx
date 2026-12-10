@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Check, Clock3, LoaderCircle, MapPin, Plus, RefreshCw, Save, UserRound, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { getFocusedBookingId } from "../services/bookingLinks.js";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 import "./ProviderBookings.css";
@@ -58,6 +59,8 @@ function getDisplayStatus(booking, now) {
 }
 
 export default function ProviderBookings() {
+  const [searchParams] = useSearchParams();
+  const bookingId = getFocusedBookingId(searchParams);
   const [bookings, setBookings] = useState([]);
   const [status, setStatus] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -74,8 +77,8 @@ export default function ProviderBookings() {
     setLoading(true);
     setBookingsError("");
     try {
-      const { data } = await api.get("/providers/me/bookings", { params: { page, limit: 12, ...(status === "All" ? {} : { status }) }, signal });
-      setBookings(data.bookings);
+      const { data } = await api.get("/providers/me/bookings", { params: bookingId ? { bookingId, page: 1, limit: 1 } : { page, limit: 12, ...(status === "All" ? {} : { status }) }, signal });
+      setBookings(bookingId ? data.bookings.filter((booking) => booking.id === bookingId) : data.bookings);
       setPagination(data.pagination);
     } catch (error) {
       if (signal?.aborted) return;
@@ -91,7 +94,7 @@ export default function ProviderBookings() {
     const controller = new AbortController();
     loadBookings(controller.signal);
     return () => controller.abort();
-  }, [status, page]);
+  }, [status, page, bookingId]);
 
   async function loadAvailability(signal) {
     setAvailabilityLoading(true);
@@ -183,7 +186,12 @@ export default function ProviderBookings() {
       <Link to="/provider" className="provider-bookings__overview-link">Dashboard overview <ArrowRight size={16} /></Link>
     </header>
 
-    <form id="availability" className="provider-bookings__availability" onSubmit={saveAvailability}>
+    {bookingId && <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm">
+      <span className="font-semibold text-emerald-900">Booking from notification</span>
+      <Link className="font-semibold text-brand underline" to="/provider/bookings">Back to all bookings</Link>
+    </div>}
+
+    {!bookingId && <form id="availability" className="provider-bookings__availability" onSubmit={saveAvailability}>
       <div className="provider-bookings__section-heading">
         <div className="provider-bookings__section-icon"><CalendarDays size={18} /></div>
         <div><h2>Weekly availability</h2><p>Set the hours customers can request. Available starts follow a 30-minute grid.</p></div>
@@ -217,16 +225,16 @@ export default function ProviderBookings() {
         <p>Changes apply to new booking requests. Existing appointments stay unchanged.</p>
         <button type="submit" className="btn-primary" disabled={savingAvailability || availabilityLoading || Boolean(availabilityError)}>{savingAvailability ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}{savingAvailability ? "Saving…" : "Save availability"}</button>
       </div>
-    </form>
+    </form>}
 
     <section className="provider-bookings__management">
       <header className="provider-bookings__management-heading">
         <div><p>Service management</p><h2>Booking requests</h2><span>Review customer details and take action on each request.</span></div>
         <strong>{pagination.total.toLocaleString()} <span>{pagination.total === 1 ? "booking" : "bookings"}</span></strong>
       </header>
-      <nav className="provider-bookings__filters" aria-label="Filter bookings by status">
+      {!bookingId && <nav className="provider-bookings__filters" aria-label="Filter bookings by status">
         {statuses.map((item) => <button key={item.value} type="button" aria-pressed={status === item.value} onClick={() => { setPage(1); setStatus(item.value); }}>{item.label}</button>)}
-      </nav>
+      </nav>}
 
       {loading ? <div className="provider-bookings__loading"><LoaderCircle className="animate-spin" size={18} />Loading bookings…</div>
         : bookingsError ? <div className="provider-bookings__empty provider-bookings__empty--error" role="alert"><p>Unable to load bookings</p><span>{bookingsError}</span><button type="button" className="btn-secondary" onClick={loadBookings}><RefreshCw size={15} />Try again</button></div>
@@ -263,9 +271,9 @@ export default function ProviderBookings() {
                 </footer>
               </article>;
             })}
-            <div className="provider-bookings__pagination"><span>Page {page} of {Math.max(pagination.pages, 1)}</span><div><button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><button type="button" className="btn-secondary" disabled={page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>
+            {!bookingId && <div className="provider-bookings__pagination"><span>Page {page} of {Math.max(pagination.pages, 1)}</span><div><button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><button type="button" className="btn-secondary" disabled={page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>}
           </div>
-          : <div className="provider-bookings__empty"><CalendarDays size={22} /><p>{status === "All" ? "No bookings yet" : `No ${status.toLowerCase()} bookings`}</p><span>New booking activity will appear here.</span>{status !== "All" && <button type="button" className="btn-secondary" onClick={() => setStatus("All")}>Show all bookings</button>}</div>}
+          : <div className="provider-bookings__empty"><CalendarDays size={22} /><p>{bookingId ? "Booking not available" : status === "All" ? "No bookings yet" : `No ${status.toLowerCase()} bookings`}</p><span>New booking activity will appear here.</span>{status !== "All" && <button type="button" className="btn-secondary" onClick={() => setStatus("All")}>Show all bookings</button>}</div>}
     </section>
   </main>;
 }
