@@ -27,6 +27,9 @@ test("booking statuses only allow the documented forward transitions", () => {
   assert.equal(isAllowedBookingTransition("Cancelled", "Completed"), false);
   assert.equal(isAllowedBookingTransition("Completed", "Cancelled"), false);
   assert.equal(isAllowedBookingTransition("Disputed", "Completed"), false);
+  assert.equal(isAllowedBookingTransition("Disputed", "Resolved"), true);
+  assert.equal(isAllowedBookingTransition("Accepted", "Resolved"), false);
+  assert.equal(isAllowedBookingTransition("Resolved", "Resolved"), false);
 });
 
 test("customer cancellation follows the pending and 24-hour accepted-booking rules", () => {

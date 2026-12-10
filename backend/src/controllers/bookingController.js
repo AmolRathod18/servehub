@@ -477,6 +477,23 @@ export async function reportCustomerBookingIssue(req, res, next) {
   }
 }
 
+export async function resolveAdminBookingDispute(req, res, next) {
+  try {
+    await updateBooking(req, res, {
+      nextStatus: "Resolved",
+      reason: req.body.note,
+      mode: "admin",
+      notification: {
+        type: "booking_dispute_resolved",
+        title: "Booking dispute resolved",
+        message: (booking) => `An administrator resolved the dispute for booking ${booking.bookingCode}.`
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function cancelAdminBooking(req, res, next) {
   try {
     const booking = await Booking.findById(req.params.id).select("_id");

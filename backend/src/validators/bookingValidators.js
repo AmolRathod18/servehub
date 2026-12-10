@@ -40,6 +40,11 @@ export const completionIssueRules = [
   body("remarks").trim().isLength({ min: 3, max: 2000 }).withMessage("Describe the issue in 3 to 2,000 characters")
 ];
 
+export const disputeResolutionRules = [
+  body("note").isString().bail().trim().isLength({ min: 3, max: 500 })
+    .withMessage("Enter a resolution note between 3 and 500 characters")
+];
+
 export const customerReviewRules = [
   body("rating").isInt({ min: 1, max: 5 }).withMessage("Choose a rating from 1 to 5"),
   body("review").trim().isLength({ min: 3, max: 2000 }).withMessage("Write a review between 3 and 2,000 characters")
@@ -54,7 +59,8 @@ export const bookingListRules = [
     "Awaiting Customer Confirmation",
     "Completed",
     "Auto Confirmed",
-    "Disputed"
+    "Disputed",
+    "Resolved"
   ]).withMessage("Choose a valid booking status"),
   query("upcoming").optional().isBoolean().withMessage("Upcoming must be true or false"),
   query("page").optional().isInt({ min: 1 }).withMessage("Page must be a positive number"),

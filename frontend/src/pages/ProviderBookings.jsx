@@ -14,6 +14,7 @@ const statuses = [
   { value: "Completed", label: "Completed" },
   { value: "Auto Confirmed", label: "Auto confirmed" },
   { value: "Disputed", label: "Disputed" },
+  { value: "Resolved", label: "Resolved" },
   { value: "Rejected", label: "Rejected" },
   { value: "Cancelled", label: "Cancelled" }
 ];
@@ -25,6 +26,7 @@ const statusClassNames = {
   Completed: "completed",
   "Auto Confirmed": "completed",
   Disputed: "disputed",
+  Resolved: "closed",
   Rejected: "closed",
   Cancelled: "closed"
 };

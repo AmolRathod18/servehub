@@ -8,7 +8,8 @@ export const bookingStatuses = [
   "Awaiting Customer Confirmation",
   "Completed",
   "Auto Confirmed",
-  "Disputed"
+  "Disputed",
+  "Resolved"
 ];
 
 const statusEventSchema = new mongoose.Schema({

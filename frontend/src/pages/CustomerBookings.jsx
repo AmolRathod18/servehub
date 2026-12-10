@@ -23,6 +23,7 @@ const filters = [
   "Completed",
   "Auto Confirmed",
   "Disputed",
+  "Resolved",
   "Rejected",
   "Cancelled"
 ];
@@ -58,7 +59,8 @@ const timelineLabels = {
   "Awaiting Customer Confirmation": "Provider marked service complete",
   Completed: "Completion confirmed",
   "Auto Confirmed": "Automatically confirmed",
-  Disputed: "Issue reported"
+  Disputed: "Issue reported",
+  Resolved: "Dispute resolved"
 };
 
 function formatBookingDate(booking) {
@@ -94,7 +96,7 @@ function getStatusMessage(booking, displayStatus, now) {
   if (displayStatus === "In Progress") return "Your service is in progress during its scheduled time window.";
   if (displayStatus === "Awaiting Customer Confirmation") {
     if (new Date(booking.completionConfirmationDueAt) <= now) return "The response window has ended. Automatic confirmation is being processed.";
-    return `The professional marked this service complete. Respond by ${new Date(booking.completionConfirmationDueAt).toLocaleString()}.`;
+    return "The professional marked the service complete. Confirm it or report an issue.";
   }
   if (displayStatus === "Completed") {
     return booking.completionConfirmedAt
@@ -105,6 +107,7 @@ function getStatusMessage(booking, displayStatus, now) {
     return `The booking was automatically confirmed${booking.autoConfirmedAt ? ` on ${new Date(booking.autoConfirmedAt).toLocaleString()}` : ""}.`;
   }
   if (displayStatus === "Disputed") return "Your issue was shared with the professional and admin and is awaiting review.";
+  if (displayStatus === "Resolved") return "An administrator closed the issue you reported.";
   if (displayStatus === "Rejected") return "The professional declined this booking request.";
   if (displayStatus === "Cancelled") return "This booking has been cancelled.";
   return "Review your booking details and status updates below.";
@@ -117,6 +120,7 @@ function getNextStepTitle(status) {
   if (status === "Awaiting Customer Confirmation") return "Your confirmation needed";
   if (status === "Completed" || status === "Auto Confirmed") return "Service completed";
   if (status === "Disputed") return "Issue under review";
+  if (status === "Resolved") return "Issue resolved";
   return "Request closed";
 }
 
@@ -192,7 +196,46 @@ function BookingTimeline({ booking, events, now }) {
   </section>;
 }
 
-function CustomerBookingCard({
+const bookingStages = [
+  { label: "Requested", status: "Pending" },
+  { label: "Accepted", status: "Accepted" },
+  { label: "Awaiting confirmation", status: "Awaiting Customer Confirmation" },
+  { label: "Completed", status: "Completed" }
+];
+
+function BookingProgress({ booking, displayStatus }) {
+  const visited = new Set([...(booking.statusHistory || []).map((event) => event.status), booking.status, "Pending"]);
+  if (booking.acceptedAt) visited.add("Accepted");
+  if (booking.completionRequestedAt) visited.add("Awaiting Customer Confirmation");
+  if (booking.status === "Auto Confirmed") visited.add("Completed");
+  const current = displayStatus === "In Progress" ? "Accepted" : displayStatus === "Auto Confirmed" ? "Completed" : displayStatus;
+  const closedEarly = ["Disputed", "Resolved", "Cancelled", "Rejected"].includes(current);
+  return <section aria-label="Booking progress" className="mt-5 rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 to-white p-4 sm:p-5">
+    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Booking progress</p>
+    <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {bookingStages.map(({ label, status }, index) => {
+        const isCurrent = status === current;
+        const done = visited.has(status);
+        return <li key={status} aria-current={isCurrent ? "step" : undefined}
+          className={`flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-xs font-semibold sm:px-3 ${isCurrent ? "border-emerald-700 bg-emerald-800 text-white shadow-sm" : done ? "border-emerald-100 bg-white text-emerald-900" : "border-slate-200 bg-white/80 text-slate-500"}`}>
+          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${isCurrent ? "bg-white/20" : done ? "bg-emerald-100" : "bg-slate-100"}`} aria-hidden="true">
+            {done && !isCurrent ? <Check size={13} strokeWidth={3} /> : index + 1}
+          </span>
+          {label}
+        </li>;
+      })}
+    </ol>
+    {closedEarly && <p className={`mt-3 border-l-2 pl-3 text-xs font-semibold ${current === "Resolved" ? "border-emerald-500 text-emerald-900" : "border-rose-400 text-rose-800"}`}>
+      {current === "Disputed" ? "Issue reported · Under review" : current === "Resolved" ? "Issue reported → Resolved" : `Booking ${current.toLowerCase()}`}
+    </p>}
+  </section>;
+}
+
+function formatDeadline(date) {
+  return new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(date));
+}
+
+export function CustomerBookingCard({
   booking,
   now,
   actionBusyId,
@@ -261,8 +304,9 @@ function CustomerBookingCard({
       {booking.instructions && <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600"><strong>Your instructions:</strong> {booking.instructions}</p>}
       {booking.cancellationReason && <p className="mt-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"><strong>Cancellation note:</strong> {booking.cancellationReason}</p>}
 
-      <div className="mt-6 grid items-start gap-6 border-t border-slate-100 pt-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
-        <BookingTimeline booking={booking} events={events} now={now} />
+      <BookingProgress booking={booking} displayStatus={displayStatus} />
+
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
 
         <aside className={`rounded-2xl border p-4 sm:p-5 ${statusPanelClasses[displayStatus] || "border-slate-200 bg-slate-50"}`}>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Next step</p>
@@ -270,9 +314,10 @@ function CustomerBookingCard({
           <p className="mt-2 text-sm leading-6 text-slate-700">{getStatusMessage(booking, displayStatus, now)}</p>
 
           {responseWindowOpen && <>
-            <p className="mt-3 rounded-lg bg-white/70 p-3 text-xs leading-5 text-orange-900">
-              Respond by <strong>{new Date(booking.completionConfirmationDueAt).toLocaleString()}</strong>. A reminder is sent before the 24-hour deadline.
-            </p>
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-orange-200 bg-white p-3 text-orange-950">
+              <Clock3 size={20} className="shrink-0 text-orange-700" aria-hidden="true" />
+              <div><p className="text-xs font-semibold">Respond by</p><time dateTime={booking.completionConfirmationDueAt} className="text-sm font-bold">{formatDeadline(booking.completionConfirmationDueAt)}</time></div>
+            </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button type="button" className="btn-primary" disabled={actionBusyId === booking.id} onClick={() => onConfirmCompletion(booking)}>
                 {actionBusyId === booking.id ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} />}Confirm completion
@@ -329,6 +374,10 @@ function CustomerBookingCard({
             </button>}
           </div>
         </aside>
+        <details className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-700">View activity history ({events.length})</summary>
+          <div className="mt-3"><BookingTimeline booking={booking} events={events} now={now} /></div>
+        </details>
       </div>
     </div>
   </article>;

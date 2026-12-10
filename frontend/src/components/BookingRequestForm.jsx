@@ -24,9 +24,6 @@ function addDays(date, count) {
 function formatSlot(date, timeZone) {
   return new Intl.DateTimeFormat(undefined, {
     timeZone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
     hour: "numeric",
     minute: "2-digit"
   }).format(new Date(date));
@@ -38,6 +35,7 @@ export default function BookingRequestForm({ providerId, providerTimeZone = "UTC
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(() => dateInTimeZone(new Date(), providerTimeZone));
   const [slots, setSlots] = useState([]);
+  const [slotRefresh, setSlotRefresh] = useState(0);
   const [startsAt, setStartsAt] = useState("");
   const [serviceAddress, setServiceAddress] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -70,21 +68,23 @@ export default function BookingRequestForm({ providerId, providerTimeZone = "UTC
     if (!serviceId || !date) {
       setSlots([]);
       setStartsAt("");
+      setLoadingSlots(false);
       return undefined;
     }
     let active = true;
     setLoadingSlots(true);
-    setError("");
+    setSlots([]);
     setStartsAt("");
     api.get(`/public/providers/${providerId}/availability`, { params: { serviceId, date } })
       .then(({ data }) => { if (active) setSlots(data.slots); })
       .catch((requestError) => { if (active) setError(getErrorMessage(requestError)); })
       .finally(() => { if (active) setLoadingSlots(false); });
     return () => { active = false; };
-  }, [date, providerId, serviceId]);
+  }, [date, providerId, serviceId, slotRefresh]);
 
   async function submit(event) {
     event.preventDefault();
+    if (!startsAt || loadingSlots || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -93,6 +93,10 @@ export default function BookingRequestForm({ providerId, providerTimeZone = "UTC
       toast.success(`Booking request submitted: ${data.booking.bookingCode}`);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
+      if (requestError.response?.status === 409) {
+        setStartsAt("");
+        setSlotRefresh((current) => current + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -111,21 +115,30 @@ export default function BookingRequestForm({ providerId, providerTimeZone = "UTC
     {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700" role="alert">{error}</p>}
     {loadingServices ? <p className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={16} />Loading available services…</p> : services.length ? <>
       <label className="form-label">Service
-        <select className="form-input" required value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+        <select className="form-input" required value={serviceId} onChange={(event) => { setError(""); setStartsAt(""); setServiceId(event.target.value); }}>
           {services.map((service) => <option key={service.id} value={service.id}>{service.title} · {service.bookingDurationMinutes} min</option>)}
         </select>
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="form-label">Preferred date
-          <input className="form-input" type="date" min={minimumDate} max={maximumDate} value={date} onChange={(event) => setDate(event.target.value)} required />
+          <input className="form-input" type="date" min={minimumDate} max={maximumDate} value={date} onChange={(event) => { setError(""); setStartsAt(""); setDate(event.target.value); }} required />
         </label>
-        <label className="form-label">Available time
-          <select className="form-input" required value={startsAt} onChange={(event) => setStartsAt(event.target.value)} disabled={loadingSlots || !slots.length}>
-            <option value="">{loadingSlots ? "Checking slots…" : slots.length ? "Choose a time" : "No available slots"}</option>
-            {slots.map((slot) => <option key={slot.startsAt} value={slot.startsAt}>{formatSlot(slot.startsAt, timeZone)}</option>)}
-          </select>
-        </label>
+        <p className="text-xs font-medium text-slate-600">Provider time zone: <span className="font-semibold text-slate-800">{timeZone}</span></p>
       </div>
+      <fieldset className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4" disabled={submitting || loadingSlots}>
+        <legend className="px-1 text-sm font-bold text-emerald-950">Available times</legend>
+        {loadingSlots ? <p className="flex items-center gap-2 text-sm text-slate-600" role="status"><LoaderCircle size={15} className="animate-spin" aria-hidden="true" />Checking available times…</p>
+          : !slots.length ? <p className="text-sm text-slate-600" role="status">{date ? "No times are available. Try another date." : "Choose a date to see available times."}</p>
+          : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            {slots.map((slot) => <label key={slot.startsAt} className="relative min-w-0 cursor-pointer">
+              <input type="radio" name="booking-time" value={slot.startsAt} checked={startsAt === slot.startsAt}
+                onChange={(event) => { setError(""); setStartsAt(event.target.value); }} className="peer sr-only" required />
+              <span className="flex min-h-11 items-center justify-center rounded-xl border border-emerald-100 bg-white px-2 py-2 text-center text-sm font-semibold text-emerald-900 transition-colors hover:border-emerald-500 peer-checked:border-emerald-800 peer-checked:bg-emerald-800 peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-700 peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                {formatSlot(slot.startsAt, timeZone)}
+              </span>
+            </label>)}
+          </div>}
+      </fieldset>
       <label className="form-label">Service location
         <textarea className="form-input resize-y" rows="2" minLength="5" maxLength="500" required value={serviceAddress} onChange={(event) => setServiceAddress(event.target.value)} placeholder="Enter the address where the service is needed" />
       </label>

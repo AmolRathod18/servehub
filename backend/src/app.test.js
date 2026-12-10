@@ -147,3 +147,78 @@ test("Google authentication validates credentials and only allows customer or pr
   assert.ok(body.errors.some((error) => error.field === "credential"));
   assert.ok(body.errors.some((error) => error.field === "role"));
 });
+
+
+test("only admins can resolve a disputed booking, with a private note and two notifications", async (t) => {
+  const { default: mongoose } = await import("mongoose");
+  const { default: jwt } = await import("jsonwebtoken");
+  const { default: Booking } = await import("./models/Booking.js");
+  const { default: Notification } = await import("./models/Notification.js");
+  const { default: Provider } = await import("./models/Provider.js");
+  const { default: User } = await import("./models/User.js");
+  const { serializeBooking } = await import("./services/bookingService.js");
+  const id = "507f1f77bcf86cd799439011";
+  const adminId = "507f1f77bcf86cd799439012";
+  const customerId = "507f1f77bcf86cd799439013";
+  const providerUserId = "507f1f77bcf86cd799439014";
+  const secret = "dispute-route-test-only-signing-secret";
+  const previousSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = secret;
+  t.after(() => {
+    if (previousSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousSecret;
+  });
+
+  const booking = {
+    _id: id, bookingCode: "SH-TEST", status: "Disputed", statusHistory: [],
+    issueRemarks: "Service issue", customerId, providerId: "507f1f77bcf86cd799439015",
+    save: async () => {}
+  };
+  const populated = () => ({
+    ...booking,
+    customerId: { _id: customerId, name: "Test Customer" },
+    providerId: { _id: booking.providerId, userId: { _id: providerUserId, name: "Test Provider" } }
+  });
+  const session = { withTransaction: async (callback) => callback(), endSession: async () => {} };
+  t.mock.method(mongoose, "startSession", async () => session);
+  t.mock.method(User, "findById", async (id) => ({ _id: id, role: id === adminId ? "admin" : "customer" }));
+  t.mock.method(Booking, "findOne", () => ({ session: async () => booking }));
+  t.mock.method(Booking, "findById", () => {
+    const query = { populate: () => query, session: async () => populated() };
+    return query;
+  });
+  t.mock.method(Provider, "findById", () => ({ select: () => ({ session: async () => ({ userId: providerUserId }) }) }));
+  const notifications = t.mock.method(Notification, "insertMany", async () => {});
+  const baseUrl = await createServer(t);
+  const resolve = (actor, note) => fetch(baseUrl + "/api/admin/bookings/" + id + "/resolve-dispute", {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + jwt.sign({ sub: actor }, secret),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ note })
+  });
+
+  assert.equal((await resolve(customerId, "Do not allow")).status, 403);
+  assert.equal((await resolve(adminId, { invalid: "shape" })).status, 400);
+  assert.equal((await resolve(adminId, "  ")).status, 400);
+  assert.equal((await resolve(adminId, "x".repeat(501))).status, 400);
+  assert.equal(booking.status, "Disputed");
+
+  const response = await resolve(adminId, "  Reviewed and closed.  ");
+  assert.equal(response.status, 200);
+  const result = (await response.json()).booking;
+  assert.equal(result.status, "Resolved");
+  assert.equal(result.issueRemarks, "Service issue");
+  assert.equal(result.statusHistory[0].actor, "Administrator");
+  assert.equal(result.statusHistory[0].note, "Reviewed and closed.");
+  assert.equal(booking.statusHistory[0].actorId, adminId);
+  assert.equal((await serializeBooking(populated(), "customer")).statusHistory[0].note, "");
+  assert.equal((await serializeBooking(populated(), "provider")).statusHistory[0].note, "");
+
+  assert.equal((await resolve(adminId, "Try to close again")).status, 409);
+  assert.equal(notifications.mock.callCount(), 1);
+  const [entries] = notifications.mock.calls[0].arguments;
+  assert.deepEqual(entries.map(({ recipientId }) => recipientId).sort(), [customerId, providerUserId].sort());
+  assert.ok(entries.every(({ type, message }) => type === "booking_dispute_resolved" && !message.includes("Reviewed and closed.")));
+});

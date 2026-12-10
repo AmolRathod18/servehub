@@ -14,7 +14,8 @@ const allowedTransitions = {
   "Awaiting Customer Confirmation": ["Completed", "Auto Confirmed", "Disputed"],
   Rejected: [],
   Cancelled: [],
-  Disputed: [],
+  Disputed: ["Resolved"],
+  Resolved: [],
   "Auto Confirmed": [],
   Completed: []
 };
@@ -155,7 +156,7 @@ export async function serializeBooking(booking, viewerRole) {
         : String(actorId) === String(providerUserId)
           ? "Provider"
           : "Administrator",
-    note,
+    note: status === "Resolved" && viewerRole !== "admin" ? "" : note,
     at
   }));
   const result = {
