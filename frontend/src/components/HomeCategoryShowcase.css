@@ -176,3 +176,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sh-category-showcase__card { transition: none; }
 }
+
+.sh-category-showcase__placeholder .sh-category-showcase__card { min-height: clamp(160px, 17vw, 222px); background: #e0eade; }
+.sh-category-showcase__placeholder .sh-category-showcase__primary .sh-category-showcase__card { min-height: clamp(240px, 29vw, 380px); }
+@media (max-width: 600px) {
+  .sh-category-showcase__placeholder > li:not(.sh-category-showcase__primary) .sh-category-showcase__card { min-height: 85px; }
+}

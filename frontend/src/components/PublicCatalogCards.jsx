@@ -41,7 +41,7 @@ export function ProviderCard({ provider }) {
     <article className="sh-professional-card">
       <Link to={`/professionals/${provider.id}`} className="sh-professional-card__photo" aria-label={`View ${provider.name}'s profile`}>
         {provider.profilePhotoUrl
-          ? <img src={`${import.meta.env.VITE_API_URL || "/api"}${provider.profilePhotoUrl.replace("/api", "")}`} alt="" loading="lazy" />
+          ? <img src={`${import.meta.env.VITE_API_URL || "/api"}${provider.profilePhotoUrl.replace("/api", "")}`} alt="" width="58" height="58" loading="lazy" decoding="async" />
           : <span aria-hidden="true">{provider.name.slice(0, 1).toUpperCase()}</span>}
       </Link>
       <div className="sh-professional-card__body">
@@ -57,4 +57,15 @@ export function ProviderCard({ provider }) {
 
 export function EmptyCatalog({ title, children }) {
   return <div className="sh-catalog-empty"><strong>{title}</strong><p>{children}</p></div>;
+}
+
+
+export function CatalogSkeleton({ kind = "services", label = "Loading results…" }) {
+  const grid = { profiles: "sh-professional-grid", services: "sh-catalog-service-grid", categories: "sh-catalog-category-grid" }[kind];
+  return <div role="status">
+    <span className="sr-only">{label}</span>
+    <div className={`${grid} sh-catalog-skeleton sh-catalog-skeleton--${kind}`} aria-hidden="true">
+      {[0, 1, 2].map((item) => <div key={item}><i /><i /><i /></div>)}
+    </div>
+  </div>;
 }

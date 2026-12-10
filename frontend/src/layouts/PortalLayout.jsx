@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import RouteLoading from "../components/RouteLoading.jsx";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronDown, ClipboardList, LayoutDashboard, LogOut, Menu, ShieldCheck, Tags, Users, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -101,7 +102,7 @@ export default function PortalLayout({ role }) {
             </div> : admin ? <strong className="admin-workspace-user text-ink">{user?.name?.split(" ")[0]}</strong> : <><span className="hidden sm:inline">Welcome back,</span><strong className="text-ink">{user?.name?.split(" ")[0]}</strong></>}
           </div>
         </header>
-        <main className={`mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-9${admin ? " portal-admin__main" : " portal-provider__main"}`}><Outlet /></main>
+        <main className={`mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-9${admin ? " portal-admin__main" : " portal-provider__main"}`}><Suspense fallback={<RouteLoading />}><Outlet /></Suspense></main>
       </div>
     </div>
   );

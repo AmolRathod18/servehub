@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, LoaderCircle, MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
-import { EmptyCatalog, ProviderCard } from "../components/PublicCatalogCards.jsx";
+import { CatalogSkeleton, EmptyCatalog, ProviderCard } from "../components/PublicCatalogCards.jsx";
 import PublicPageIntro from "../components/PublicPageIntro.jsx";
 import "./ProfessionalsPage.css";
 
@@ -54,20 +54,25 @@ export default function ProfessionalsPage() {
     if (query) requestParams.query = query;
     if (category) requestParams.category = category;
     if (location) requestParams.location = location;
-    api.get("/public/providers", { params: requestParams, signal: controller.signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) {
-          setProviders(data.providers);
-          setPagination(data.pagination);
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          setLoadError(getErrorMessage(error));
-        }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+    const timer = window.setTimeout(() => {
+      api.get("/public/providers", { params: requestParams, signal: controller.signal })
+        .then(({ data }) => {
+          if (!controller.signal.aborted) {
+            setProviders(data.providers);
+            setPagination(data.pagination);
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            setLoadError(getErrorMessage(error));
+          }
+        })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, query || location ? 240 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, category, location, sort, page, retryCount]);
 
   function update(key, value) {
@@ -121,17 +126,17 @@ export default function ProfessionalsPage() {
           </span>
         </div>
 
-        {loading ? <div className="sh-catalog-loading" role="status"><LoaderCircle className="animate-spin" aria-hidden="true" />Loading public profiles…</div> : loadError ? (
+        {loading && !providers.length ? <CatalogSkeleton kind="profiles" /> : loadError ? (
           <div className="sh-pro-directory__state">
             <EmptyCatalog title="Public profiles couldn’t be loaded">Something went wrong while retrieving profiles. Please try again.</EmptyCatalog>
             <button className="sh-pro-directory__clear" type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button>
           </div>
         ) : providers.length ? (
           <>
-            <div className="sh-professional-grid">{providers.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+            <div className="sh-professional-grid" aria-busy={loading}>{providers.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
             {pagination.pages > 1 && <nav className="sh-catalog-pagination" aria-label="Profile results pages">
               <span>Page {pagination.page} of {pagination.pages}</span>
-              <div><button type="button" disabled={page <= 1} onClick={() => update("page", String(page - 1))}><ChevronLeft size={15} aria-hidden="true" /> Previous</button><button type="button" disabled={page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next <ChevronRight size={15} aria-hidden="true" /></button></div>
+              <div><button type="button" disabled={loading || page <= 1} onClick={() => update("page", String(page - 1))}><ChevronLeft size={15} aria-hidden="true" /> Previous</button><button type="button" disabled={loading || page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next <ChevronRight size={15} aria-hidden="true" /></button></div>
             </nav>}
           </>
         ) : (

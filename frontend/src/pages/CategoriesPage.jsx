@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, LoaderCircle, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api.js";
 import PublicPageIntro from "../components/PublicPageIntro.jsx";
-import { CategoryCard } from "../components/PublicCatalogCards.jsx";
+import { CatalogSkeleton, CategoryCard } from "../components/PublicCatalogCards.jsx";
 import "./CategoriesPage.css";
 
 export default function CategoriesPage() {
@@ -64,7 +64,7 @@ export default function CategoriesPage() {
         )}
 
         {loading ? (
-          <div className="sh-category-index__state" role="status"><LoaderCircle className="animate-spin" aria-hidden="true" />Loading categories…</div>
+          <CatalogSkeleton kind="categories" label="Loading categories…" />
         ) : error ? (
           <div className="sh-category-index__state">
             <h3>Categories couldn’t be loaded</h3>

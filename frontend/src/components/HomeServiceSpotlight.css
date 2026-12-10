@@ -104,3 +104,10 @@
   .sh-home-spotlight__photo { min-height: 154px; aspect-ratio: 2.15; }
   .sh-home-spotlight__lead-copy { padding: 17px; }
 }
+
+.sh-home-spotlight__placeholder .sh-home-spotlight__lead,
+.sh-home-spotlight__placeholder .sh-home-spotlight__more { background: #234b43; }
+.sh-home-spotlight__placeholder .sh-home-spotlight__more { min-height: 338px; }
+@media (max-width: 600px) {
+  .sh-home-spotlight__placeholder .sh-home-spotlight__lead { min-height: 340px; }
+}

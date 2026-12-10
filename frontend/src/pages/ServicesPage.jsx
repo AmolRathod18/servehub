@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import api, { getErrorMessage } from "../services/api.js";
-import { EmptyCatalog, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import { CatalogSkeleton, EmptyCatalog, ServiceCard } from "../components/PublicCatalogCards.jsx";
 import PublicPageIntro from "../components/PublicPageIntro.jsx";
 import "./ServicesPage.css";
 
@@ -55,23 +55,28 @@ export default function ServicesPage() {
     const requestParams = { sort, page, limit: 12 };
     if (query) requestParams.query = query;
     if (category) requestParams.category = category;
-    api.get("/public/services", { params: requestParams, signal: controller.signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) {
-          setServices(data.services);
-          setPagination(data.pagination);
-          setCatalogError("");
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          setCatalogError(getErrorMessage(error));
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
+    const timer = window.setTimeout(() => {
+      api.get("/public/services", { params: requestParams, signal: controller.signal })
+        .then(({ data }) => {
+          if (!controller.signal.aborted) {
+            setServices(data.services);
+            setPagination(data.pagination);
+            setCatalogError("");
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            setCatalogError(getErrorMessage(error));
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, query ? 240 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, category, sort, page, retry]);
 
   function update(key, value) {
@@ -114,21 +119,19 @@ export default function ServicesPage() {
           <h2 id="services-results-title">{selectedCategory?.name || "Browse services"}</h2>
           <span aria-live="polite">{loading ? "Searching…" : catalogError ? "Results unavailable" : `${pagination.total.toLocaleString()} ${pagination.total === 1 ? "service" : "services"}`}</span>
         </div>
-        {loading ? (
-          <div className="sh-catalog-loading" role="status"><LoaderCircle className="animate-spin" aria-hidden="true" />Loading the catalog…</div>
-        ) : catalogError ? (
+        {loading && !services.length ? <CatalogSkeleton kind="services" /> : catalogError ? (
           <div className="sh-services-catalog__state">
             <EmptyCatalog title="Service catalog couldn’t be loaded">Try again to reload the service listings.</EmptyCatalog>
             <button type="button" className="sh-services-catalog__action" onClick={() => setRetry((n) => n + 1)}>Try again</button>
           </div>
         ) : services.length ? (
           <>
-            <div className="sh-catalog-service-grid">{services.map((service) => <ServiceCard key={service.slug} service={service} />)}</div>
+            <div className="sh-catalog-service-grid" aria-busy={loading}>{services.map((service) => <ServiceCard key={service.slug} service={service} />)}</div>
             {pagination.pages > 1 && <nav className="sh-catalog-pagination" aria-label="Service results pages">
               <span>Page {pagination.page} of {pagination.pages}</span>
               <div>
-                <button type="button" disabled={page <= 1} onClick={() => update("page", String(page - 1))}><ChevronLeft size={15} aria-hidden="true" />Previous</button>
-                <button type="button" disabled={page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next <ChevronRight size={15} aria-hidden="true" /></button>
+                <button type="button" disabled={loading || page <= 1} onClick={() => update("page", String(page - 1))}><ChevronLeft size={15} aria-hidden="true" />Previous</button>
+                <button type="button" disabled={loading || page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next <ChevronRight size={15} aria-hidden="true" /></button>
               </div>
             </nav>}
           </>

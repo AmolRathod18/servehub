@@ -7,7 +7,7 @@ function formatLocation(location) {
   return [location.city, location.state, location.country].filter(Boolean).join(", ");
 }
 
-export default function ServiceSearch({ compact = false, categories = [] }) {
+export default function ServiceSearch({ compact = false, categories = [], categoriesLoading = false }) {
   const navigate = useNavigate();
   const suggestionsId = useId();
   const locationSuggestionsId = useId();
@@ -31,70 +31,70 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
 
   useEffect(() => {
     const text = query.trim();
-    if (text.length < 2) {
+    if (!open || text.length < 2) {
       setSuggestions({ categories: [], services: [] });
       setError("");
       setLoading(false);
       return undefined;
     }
 
-    let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setLoading(true);
-      api.get("/public/search", { params: { q: text } })
+      api.get("/public/search", { params: { q: text }, signal: controller.signal })
         .then(({ data }) => {
-          if (active) {
+          if (!controller.signal.aborted) {
             setSuggestions(data);
             setError("");
           }
         })
         .catch((requestError) => {
-          if (active) setError(getErrorMessage(requestError));
+          if (!controller.signal.aborted) setError(getErrorMessage(requestError));
         })
         .finally(() => {
-          if (active) setLoading(false);
+          if (!controller.signal.aborted) setLoading(false);
         });
     }, 220);
 
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, open]);
 
   useEffect(() => {
     if (compact) return undefined;
     const text = locationQuery.trim();
-    if (text.length < 2) {
+    if (!locationOpen || text.length < 2) {
       setLocations([]);
       setLocationError("");
       setLocationLoading(false);
       return undefined;
     }
 
-    let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setLocationLoading(true);
-      api.get("/public/locations", { params: { q: text } })
+      api.get("/public/locations", { params: { q: text }, signal: controller.signal })
         .then(({ data }) => {
-          if (active) {
+          if (!controller.signal.aborted) {
             setLocations(data.locations);
             setLocationError("");
           }
         })
         .catch((requestError) => {
-          if (active) setLocationError(getErrorMessage(requestError));
+          if (!controller.signal.aborted) setLocationError(getErrorMessage(requestError));
         })
         .finally(() => {
-          if (active) setLocationLoading(false);
+          if (!controller.signal.aborted) setLocationLoading(false);
         });
     }, 220);
 
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [compact, locationQuery]);
+  }, [compact, locationQuery, locationOpen]);
 
   useEffect(() => {
     function dismiss(event) {
@@ -359,12 +359,15 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
           </button>
         </div>
 
-        {categories.length > 0 && (
+        {(categoriesLoading || categories.length > 0) && (
           <div className="sh-market-search__popular">
             <span>Popular searches</span>
-            {categories.slice(0, 4).map((category) => (
-              <button type="button" key={category.slug} aria-pressed={selectedService?.slug === category.slug} onClick={() => chooseCategory(category)}>{category.name}</button>
-            ))}
+            <div className="sh-market-search__popular-items">
+              {categoriesLoading ? [0, 1, 2, 3].map((item) => <i key={item} aria-hidden="true" />)
+                : categories.slice(0, 4).map((category) => (
+                  <button type="button" key={category.slug} aria-pressed={selectedService?.slug === category.slug} onClick={() => chooseCategory(category)}>{category.name}</button>
+                ))}
+            </div>
           </div>
         )}
       </form>

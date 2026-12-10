@@ -28,7 +28,11 @@ export default function HomeCategoryShowcase({ categories, loading, error }) {
         </header>
 
         {loading ? (
-          <p className="sh-category-showcase__loading" role="status">Loading service categories…</p>
+          <div role="status"><span className="sr-only">Loading service categories…</span>
+            <ul className="sh-category-showcase__grid sh-category-showcase__grid--5 sh-category-showcase__placeholder" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((index) => <li key={index} className={index === 0 ? "sh-category-showcase__primary" : undefined}><div className="sh-category-showcase__card" /></li>)}
+            </ul>
+          </div>
         ) : shown.length ? (
           <ul className={`sh-category-showcase__grid sh-category-showcase__grid--${shown.length}`}>
             {shown.map((category, index) => (

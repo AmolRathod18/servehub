@@ -1,37 +1,39 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAuth } from "./context/AuthContext.jsx";
+import RouteLoading from "./components/RouteLoading.jsx";
 import RouteGuard from "./components/RouteGuard.jsx";
 import PortalLayout from "./layouts/PortalLayout.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
-import ServicesPage from "./pages/ServicesPage.jsx";
-import CategoriesPage from "./pages/CategoriesPage.jsx";
-import CategoryPage from "./pages/CategoryPage.jsx";
-import ServiceDetailPage from "./pages/ServiceDetailPage.jsx";
-import ProfessionalsPage from "./pages/ProfessionalsPage.jsx";
-import PublicProviderPage from "./pages/PublicProviderPage.jsx";
-import {
-  AboutPage,
-  BecomeProviderPage,
-  ContactPage,
-  HowItWorksPage,
-  PrivacyPage,
-  TermsPage
-} from "./pages/StaticInfoPages.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
-import AdminDashboard from "./pages/AdminDashboard.jsx";
-import AdminProviders from "./pages/AdminProviders.jsx";
-import AdminProviderDetails from "./pages/AdminProviderDetails.jsx";
-import AdminCategories from "./pages/AdminCategories.jsx";
-import CustomerBookings from "./pages/CustomerBookings.jsx";
-import AdminBookings from "./pages/AdminBookings.jsx";
-import AdminServices from "./pages/AdminServices.jsx";
-import ProviderBookings from "./pages/ProviderBookings.jsx";
+
+const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage.jsx"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
+const CategoriesPage = lazy(() => import("./pages/CategoriesPage.jsx"));
+const CategoryPage = lazy(() => import("./pages/CategoryPage.jsx"));
+const ServiceDetailPage = lazy(() => import("./pages/ServiceDetailPage.jsx"));
+const ProfessionalsPage = lazy(() => import("./pages/ProfessionalsPage.jsx"));
+const PublicProviderPage = lazy(() => import("./pages/PublicProviderPage.jsx"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
+const AdminProviders = lazy(() => import("./pages/AdminProviders.jsx"));
+const AdminProviderDetails = lazy(() => import("./pages/AdminProviderDetails.jsx"));
+const AdminCategories = lazy(() => import("./pages/AdminCategories.jsx"));
+const CustomerBookings = lazy(() => import("./pages/CustomerBookings.jsx"));
+const AdminBookings = lazy(() => import("./pages/AdminBookings.jsx"));
+const AdminServices = lazy(() => import("./pages/AdminServices.jsx"));
+const ProviderBookings = lazy(() => import("./pages/ProviderBookings.jsx"));
 
 const ProviderDashboard = lazy(() => import("./pages/ProviderDashboard.jsx"));
+
+const loadInfoPages = () => import("./pages/StaticInfoPages.jsx");
+const AboutPage = lazy(() => loadInfoPages().then(({ AboutPage }) => ({ default: AboutPage })));
+const BecomeProviderPage = lazy(() => loadInfoPages().then(({ BecomeProviderPage }) => ({ default: BecomeProviderPage })));
+const ContactPage = lazy(() => loadInfoPages().then(({ ContactPage }) => ({ default: ContactPage })));
+const HowItWorksPage = lazy(() => loadInfoPages().then(({ HowItWorksPage }) => ({ default: HowItWorksPage })));
+const PrivacyPage = lazy(() => loadInfoPages().then(({ PrivacyPage }) => ({ default: PrivacyPage })));
+const TermsPage = lazy(() => loadInfoPages().then(({ TermsPage }) => ({ default: TermsPage })));
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -39,8 +41,20 @@ function HomeRedirect() {
   return <Navigate to={user ? destination : "/"} replace />;
 }
 
+function ScrollOnPageChange() {
+  const { pathname, hash } = useLocation();
+  const action = useNavigationType();
+  const previousPath = useRef(pathname);
+  useLayoutEffect(() => {
+    if (previousPath.current !== pathname && !hash && action !== "POP") window.scrollTo(0, 0);
+    previousPath.current = pathname;
+  }, [pathname, hash, action]);
+  return null;
+}
+
 export default function App() {
   return <>
+    <ScrollOnPageChange />
     <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
     <Routes>
       <Route element={<PublicLayout />}>
@@ -61,7 +75,7 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/customer" element={<RegisterPage accountType="customer" />} />
       </Route>
-      <Route path="/admin/login" element={<LoginPage />} />
+      <Route path="/admin/login" element={<Suspense fallback={<RouteLoading publicPage />}><LoginPage /></Suspense>} />
       <Route element={<RouteGuard role="customer" />}>
         <Route element={<PortalLayout role="customer" />}>
           <Route path="/customer/bookings" element={<CustomerBookings />} />
@@ -69,7 +83,7 @@ export default function App() {
       </Route>
       <Route element={<RouteGuard role="provider" />}>
         <Route element={<PortalLayout role="provider" />}>
-          <Route path="/provider" element={<Suspense fallback={<div className="grid min-h-64 place-items-center text-sm text-slate-500">Loading provider dashboard…</div>}><ProviderDashboard /></Suspense>} />
+          <Route path="/provider" element={<ProviderDashboard />} />
           <Route path="/provider/bookings" element={<ProviderBookings />} />
         </Route>
       </Route>

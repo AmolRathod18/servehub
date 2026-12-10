@@ -38,7 +38,11 @@ export default function HomeServiceSpotlight({ services, loading, error }) {
         </div>
         <Link to="/services" className="sh-home-spotlight__all">Browse all services <ArrowRight size={17} aria-hidden="true" /></Link>
       </header>
-      {loading ? <p className="sh-home-spotlight__state" role="status">Loading featured services…</p> : !lead ? (
+      {loading ? <div role="status"><span className="sr-only">Loading featured services…</span>
+        <div className="sh-home-spotlight__layout sh-home-spotlight__placeholder" aria-hidden="true">
+          <div className="sh-home-spotlight__lead" /><div className="sh-home-spotlight__more" />
+        </div>
+      </div> : !lead ? (
         <p className="sh-home-spotlight__state">{error ? "Featured services couldn’t load. Try refreshing, or open the full service catalog." : "No services are in the spotlight yet. Explore the full service catalog."}</p>
       ) : (
         <div className={`sh-home-spotlight__layout${more.length ? "" : " sh-home-spotlight__layout--single"}`}>
