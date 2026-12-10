@@ -1,3 +1,4 @@
+import AdminPageHeader from "../components/AdminPageHeader.jsx";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, BriefcaseBusiness, CheckCircle2, Clock3, FileCheck2, LoaderCircle, MapPin, Phone, ShieldCheck, Sparkles, XCircle } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -56,7 +57,7 @@ export default function AdminProviderDetails() {
     <div>
       <Link to="/admin/providers" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand"><ArrowLeft size={16} /> Back to providers</Link>
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div><p className="text-sm font-semibold text-brand">Application review</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{user.name || "Provider profile"}</h1><p className="mt-1 text-sm text-slate-500">{user.email}</p></div>
+        <AdminPageHeader section="Review" title={user.name || "Provider profile"} description={user.email || "Review this provider application."} />
         <StatusBadge status={provider.applicationStatus} />
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_330px]">

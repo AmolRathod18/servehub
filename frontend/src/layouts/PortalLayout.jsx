@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronDown, ClipboardList, LayoutDashboard, LogOut, Menu, ShieldCheck, Tags, Users, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
 import "./PortalLayout.css";
+import "./AdminWorkspace.css";
 
 export default function PortalLayout({ role }) {
   const { user, logout } = useAuth();
@@ -11,6 +12,7 @@ export default function PortalLayout({ role }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const admin = role === "admin";
   const customer = role === "customer";
   const portalClass = admin ? "portal-admin" : "portal-provider";
@@ -19,6 +21,8 @@ export default function PortalLayout({ role }) {
     : customer
       ? [{ to: "/customer/bookings", label: "My bookings", icon: ClipboardList }]
       : [{ to: "/provider", label: "Overview", icon: LayoutDashboard }, { to: "/provider/bookings", label: "My bookings", icon: CalendarDays }];
+
+  const activeAdminSection = admin ? (links.find((link) => link.to !== "/admin" && (pathname === link.to || pathname.startsWith(`${link.to}/`)))?.label || "Overview") : null;
 
   function signOut() {
     setProfileMenuOpen(false);
@@ -53,9 +57,9 @@ export default function PortalLayout({ role }) {
           <button className={`lg:hidden${admin ? " portal-admin__close" : " portal-provider__close"}`} aria-label="Close menu" onClick={() => setOpen(false)}><X size={20} /></button>
         </div>
         <div className={`mb-3 px-3 text-[11px] font-bold uppercase tracking-[.15em] text-slate-400${admin ? " portal-admin__section-label" : " portal-provider__section-label"}`}>{admin ? "Administration" : "Workspace"}</div>
-        <nav className="space-y-1">
+        <nav className="space-y-1" aria-label={admin ? "Admin navigation" : "Workspace navigation"}>
           {links.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end onClick={() => setOpen(false)} className={({ isActive }) => admin
+            <NavLink key={to} to={to} end={!admin || to === "/admin"} onClick={() => setOpen(false)} className={({ isActive }) => admin
               ? `portal-admin__nav-link${isActive ? " portal-admin__nav-link--active" : ""}`
               : `portal-provider__nav-link${isActive ? " portal-provider__nav-link--active" : ""}`}>
               <Icon size={18} />{label}
@@ -78,6 +82,7 @@ export default function PortalLayout({ role }) {
       <div className="lg:pl-64">
         <header className={`sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-8${admin ? " portal-admin__topbar" : " portal-provider__topbar"}`}>
           <button className={`rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden${admin ? " portal-admin__menu-button" : " portal-provider__menu-button"}`} aria-label="Open menu" onClick={() => setOpen(true)}><Menu size={21} /></button>
+          {admin && <span className="admin-workspace-location"><span>Admin</span><span aria-hidden="true">/</span><strong>{activeAdminSection}</strong></span>}
           <div className="ml-auto flex items-center gap-3 text-sm text-slate-500">
             <NotificationBell />
             {!admin && !customer ? <div ref={profileMenuRef} className="portal-provider__profile-menu">
@@ -93,7 +98,7 @@ export default function PortalLayout({ role }) {
                 <Link to="/provider/bookings#availability" onClick={() => setProfileMenuOpen(false)}>Availability</Link>
                 <button type="button" onClick={signOut}><LogOut size={15} />Sign out</button>
               </div>}
-            </div> : <><span className="hidden sm:inline">Welcome back,</span><strong className="text-ink">{user?.name?.split(" ")[0]}</strong></>}
+            </div> : admin ? <strong className="admin-workspace-user text-ink">{user?.name?.split(" ")[0]}</strong> : <><span className="hidden sm:inline">Welcome back,</span><strong className="text-ink">{user?.name?.split(" ")[0]}</strong></>}
           </div>
         </header>
         <main className={`mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-9${admin ? " portal-admin__main" : " portal-provider__main"}`}><Outlet /></main>

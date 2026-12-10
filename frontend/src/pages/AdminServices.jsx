@@ -1,15 +1,21 @@
+import AdminPageHeader from "../components/AdminPageHeader.jsx";
 import { useEffect, useState } from "react";
 import { LoaderCircle, Save, Tags } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 
 export default function AdminServices() {
+  const [query, setQuery] = useState("");
   const [services, setServices] = useState([]);
   const [edits, setEdits] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [savingId, setSavingId] = useState("");
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError("");
     api.get("/admin/services")
       .then(({ data }) => {
         setServices(data.services);
@@ -18,9 +24,9 @@ export default function AdminServices() {
           bookingDurationMinutes: service.bookingDurationMinutes || 60
         }])));
       })
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => setLoadError(getErrorMessage(error)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [retry]);
 
   function update(id, field, value) {
     setEdits((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
@@ -43,12 +49,13 @@ export default function AdminServices() {
     }
   }
 
+  const visibleServices = services.filter((item) => [item.title, item.category?.name].some((text) => text?.toLowerCase().includes(query.trim().toLowerCase())));
+
   return <section>
-    <p className="text-sm font-semibold text-brand">Catalog management</p>
-    <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Bookable services</h1>
-    <p className="mt-2 max-w-3xl text-sm text-slate-500">Choose which active catalog services customers can request and set their appointment duration. Only professionals approved for the matching public category can receive those bookings.</p>
-    {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading services…</div> : services.length ? <div className="mt-6 grid gap-3">
-      {services.map((service) => {
+    <AdminPageHeader section="Catalog" title="Bookable services" description="Choose which services customers can book and set their appointment duration." />
+    {!loading && services.length > 0 && <label className="form-label admin-catalog-search">Find a service<input className="form-input" type="search" placeholder="Search name or category" value={query} onChange={(event) => setQuery(event.target.value)} /></label>}
+    {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading services…</div> : loadError ? <div className="admin-load-error" role="alert"><strong>Couldn’t load services</strong><p>{loadError}</p><button type="button" className="btn-secondary" onClick={() => setRetry((value) => value + 1)}>Try again</button></div> : visibleServices.length ? <div className="mt-6 grid gap-3">
+      {visibleServices.map((service) => {
         const values = edits[service._id];
         const categoryActive = service.category?.active && service.category?.isPublic;
         return <article key={service._id} className="card flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -71,6 +78,6 @@ export default function AdminServices() {
           </button>
         </article>;
       })}
-    </div> : <div className="card mt-6 text-sm text-slate-500"><Tags className="mb-2 text-brand" />No catalog services are available yet.</div>}
+    </div> : <div className="card mt-6 text-sm text-slate-500"><Tags className="mb-2 text-brand" />{services.length ? "No services match this search." : "No catalog services are available yet."}</div>}
   </section>;
 }

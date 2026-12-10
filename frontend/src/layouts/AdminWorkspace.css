@@ -1,0 +1,35 @@
+.portal-admin .admin-page-header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; margin-bottom:22px; }
+.portal-admin .admin-page-header__copy { min-width:0; }
+.portal-admin .admin-page-header__section, .portal-admin .admin-work-queue__action { color:#286247; font-size:.76rem; font-weight:750; }
+.portal-admin .admin-page-header__section { text-transform:uppercase; letter-spacing:.1em; }
+.portal-admin .admin-page-header h1 { margin:4px 0; color:#173a2f; font-size:clamp(1.55rem,3.2vw,2.2rem); font-weight:800; line-height:1.16; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.portal-admin .admin-page-header__description { color:#4d6259; font-size:.88rem; overflow-wrap:anywhere; }
+.portal-admin .admin-page-header__actions, .portal-admin .admin-section-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.portal-admin .admin-overview__updated { color:#4d6259; font-size:.77rem; }
+.portal-admin .admin-workspace-location { display:flex; align-items:center; gap:8px; min-width:0; margin-inline-start:10px; font-size:.8rem; color:#4d6259; }
+.portal-admin .admin-workspace-location strong { color:#173a2f; white-space:nowrap; }
+.portal-admin .admin-workspace-user { max-width:10rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.portal-admin .admin-work-queues { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr)); gap:12px; margin-bottom:18px; }
+.portal-admin .admin-work-queue { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:11px; padding:clamp(12px,2vw,18px); border:1px solid #cbded3; border-radius:14px; background:#fff; color:#173a2f; }
+.portal-admin .admin-work-queue:hover { background:#f4faf5; }
+.portal-admin .admin-work-queue:focus-visible, .portal-admin .table-wrap:focus-visible { outline:2px solid #327850; outline-offset:2px; }
+.portal-admin .admin-work-queue__icon { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; color:#286247; background:#e9f4ec; }
+.portal-admin .admin-work-queue strong { display:block; font-size:.98rem; }
+.portal-admin .admin-work-queue small { display:block; margin-top:2px; color:#4d6259; font-size:.79rem; }
+.portal-admin .admin-work-queue__action { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.portal-admin .admin-work-queue__count { color:#173a2f; font-size:clamp(1rem,2vw,1.4rem); font-weight:800; font-variant-numeric:tabular-nums; }
+.portal-admin .admin-load-error { padding:16px; border:1px solid #ebc6c2; border-radius:12px; background:#fff6f4; color:#823830; }
+.portal-admin .admin-load-error p { margin:4px 0 10px; font-size:.87rem; overflow-wrap:anywhere; }
+.portal-admin .admin-section-toolbar { justify-content:space-between; margin:0 0 12px; }
+.portal-admin .admin-section-toolbar h2 { font-weight:750; color:#173a2f; }
+.portal-admin .admin-section-toolbar label { width:min(100%,12rem); }
+.portal-admin .admin-catalog-search { display:block; width:min(100%,23rem); }
+.portal-admin .admin-review__services { max-width:16rem; white-space:normal; overflow-wrap:anywhere; }
+.portal-admin .admin-page-header .btn-secondary, .portal-admin .admin-load-error .btn-secondary { min-height:42px; }
+.portal-admin .table-wrap { overflow-x:auto; }
+@media(max-width:440px) {
+  .portal-admin .admin-workspace-user { display:none; }
+  .portal-admin .admin-work-queue { gap:8px; }
+  .portal-admin .admin-work-queue__icon { width:34px; height:34px; }
+}
+.portal-admin .admin-review__table-wrap { position:relative; }

@@ -1,3 +1,4 @@
+import AdminPageHeader from "../components/AdminPageHeader.jsx";
 import { useEffect, useState } from "react";
 import { Archive, Check, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
@@ -6,24 +7,29 @@ import api, { getErrorMessage } from "../services/api.js";
 const emptyForm = { name: "", description: "", imageUrl: "", featured: false, sortOrder: 0 };
 
 export default function AdminCategories() {
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
 
   async function loadCategories() {
+    setLoading(true);
+    setLoadError("");
     try {
       const { data } = await api.get("/admin/categories");
       setCategories(data.categories);
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      setLoadError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { loadCategories(); }, []);
+  useEffect(() => { loadCategories(); }, [retry]);
 
   async function createCategory(event) {
     event.preventDefault();
@@ -70,13 +76,11 @@ export default function AdminCategories() {
     }
   }
 
+  const visibleCategories = categories.filter((category) => categoryFilter === "all" || (categoryFilter === "active" ? category.active : !category.active));
+
   return (
     <div>
-      <div className="mb-7">
-        <p className="text-sm font-semibold text-brand">Catalog management</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Service categories</h1>
-        <p className="mt-2 text-sm text-slate-500">Manage the categories providers can select and visitors can browse.</p>
-      </div>
+      <AdminPageHeader section="Catalog" title="Service categories" description="Manage the categories providers can select and visitors can browse." />
 
       <form onSubmit={createCategory} className="card mb-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold"><Plus size={17} className="text-brand" />Create a category</div>
@@ -90,13 +94,15 @@ export default function AdminCategories() {
         <button type="submit" disabled={saving} className="btn-primary">{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}{saving ? "Creating…" : "Create category"}</button>
       </form>
 
-      {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading categories…</div> : (
+      {!loading && !loadError && <div className="admin-section-toolbar"><h2>Existing categories</h2><label className="form-label">Show categories<select className="form-input" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option><option value="active">Active</option><option value="archived">Archived</option></select></label></div>}
+      {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading categories…</div> : loadError ? <div className="admin-load-error" role="alert"><strong>Couldn’t load categories</strong><p>{loadError}</p><button type="button" className="btn-secondary" onClick={() => setRetry((value) => value + 1)}>Try again</button></div> : (
         <div className="grid gap-3">
-          {categories.map((category) => (
+          {!visibleCategories.length && <p className="card text-sm text-slate-600">No categories match this view.</p>}
+          {visibleCategories.map((category) => (
             <article key={category._id} className="card flex flex-col gap-4 sm:flex-row sm:items-center">
               <img src={category.imageUrl} alt="" className="h-20 w-full rounded-xl object-cover sm:w-28" loading="lazy" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-ink">{category.name}</h2><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${category.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{category.active ? "Active" : "Archived"}</span></div>
+                <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-ink">{category.name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${category.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{category.active ? "Active" : "Archived"}</span></div>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{category.description}</p>
                 <p className="mt-1 text-[10px] text-slate-400">/{category.slug} · order {category.sortOrder}</p>
               </div>
