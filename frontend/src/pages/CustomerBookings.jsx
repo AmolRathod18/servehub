@@ -69,6 +69,10 @@ function formatBookingEnd(booking) {
   }).format(new Date(booking.endsAt));
 }
 
+function formatCompletion(value, timeZone) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(value));
+}
+
 function getDisplayStatus(booking, now) {
   if (booking.status === "Accepted" &&
       new Date(booking.startsAt) <= now &&
@@ -91,11 +95,11 @@ function getStatusMessage(booking, displayStatus, now) {
   }
   if (displayStatus === "Completed") {
     return booking.completionConfirmedAt
-      ? `You confirmed completion on ${new Date(booking.completionConfirmedAt).toLocaleString()}.`
-      : `This service was marked complete${booking.completedAt ? ` on ${new Date(booking.completedAt).toLocaleString()}` : ""}.`;
+      ? `You confirmed completion on ${formatCompletion(booking.completionConfirmedAt, booking.timeZone)}.`
+      : `This service was marked complete${booking.completedAt ? ` on ${formatCompletion(booking.completedAt, booking.timeZone)}` : ""}.`;
   }
   if (displayStatus === "Auto Confirmed") {
-    return `The booking was automatically confirmed${booking.autoConfirmedAt ? ` on ${new Date(booking.autoConfirmedAt).toLocaleString()}` : ""}.`;
+    return `The booking was automatically confirmed${booking.autoConfirmedAt ? ` on ${formatCompletion(booking.autoConfirmedAt, booking.timeZone)}` : ""}.`;
   }
   if (displayStatus === "Disputed") return "Your issue was shared with the professional and admin and is awaiting review.";
   if (displayStatus === "Rejected") return "The professional declined this booking request.";
@@ -108,7 +112,6 @@ function getNextStepTitle(status, responseWindowOpen) {
   if (status === "Accepted") return "Service scheduled";
   if (status === "In Progress") return "Service in progress";
   if (status === confirmationStatus) return responseWindowOpen ? "Confirm your service" : "Response window closed";
-  if (status === "Completed" || status === "Auto Confirmed") return "Service completed";
   if (status === "Disputed") return "Issue under review";
   return "Request closed";
 }
@@ -230,37 +233,42 @@ function CustomerBookingCard({ booking, now, actionBusyId, onCancel, onConfirmCo
 
   const visibleForm = (form === "issue" && responseWindowOpen) || (form === "review" && canReview && !hasReview);
 
+  const actions = <div className="customer-bookings__actions">
+    {responseWindowOpen && <>
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => onConfirmCompletion(booking)}>
+        {actionBusyId === booking.id ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} />}Confirm completion
+      </button>
+      {!visibleForm && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm("issue"); setFormError(""); }}>Report an issue</button>}
+    </>}
+    {canReview && !hasReview && !visibleForm && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm("review"); setFormError(""); }}><Star size={16} />Rate &amp; review</button>}
+    {hasReview && <span className="customer-bookings__rating" aria-label={`Your rating: ${booking.customerRating} out of 5`}><Star size={15} fill="currentColor" aria-hidden="true" />{booking.customerRating}/5</span>}
+    <button type="button" className="btn-secondary" aria-expanded={detailsOpen} aria-controls={detailsOpen ? `details-${booking.id}` : undefined}
+      onClick={() => setDetailsOpen(!detailsOpen)}>{detailsOpen ? "Hide details" : "View details"}<ChevronDown size={15} aria-hidden="true" /></button>
+  </div>;
+
   return <article className={`customer-bookings__booking${responseWindowOpen ? " customer-bookings__booking--action" : ""}`}>
     <div className="customer-bookings__summary">
       <div className="customer-bookings__date" aria-hidden="true"><span>{datePart({ month: "short" })}</span><strong>{datePart({ day: "numeric" })}</strong></div>
       <div className="customer-bookings__identity">
         <span>{booking.bookingCode}</span>
         <h3>{booking.serviceName}</h3>
-        <p>{booking.provider.name} <span aria-hidden="true">·</span> <time dateTime={booking.startsAt}>{formatBookingDate(booking)}</time></p>
+        <p>{booking.provider.name} <span aria-hidden="true">·</span> <time dateTime={booking.startsAt} aria-label={formatBookingDate(booking)}>{canReview ? datePart({ weekday: "short", hour: "numeric", minute: "2-digit" }) : formatBookingDate(booking)}</time></p>
       </div>
-      <span className={`customer-bookings__badge ring-1 ring-inset ${statusBadgeClasses[displayStatus] || "bg-slate-50 text-slate-700 ring-slate-200"}`} aria-label={`Booking status: ${displayStatus}`}>
-        {statusLabel(displayStatus)}
-      </span>
+      <div className={`customer-bookings__summary-end${canReview ? " customer-bookings__summary-end--finished" : ""}`}>
+        <span className={`customer-bookings__badge ring-1 ring-inset ${statusBadgeClasses[displayStatus] || "bg-slate-50 text-slate-700 ring-slate-200"}`} aria-label={`Booking status: ${displayStatus}`}>
+          {statusLabel(displayStatus)}
+        </span>
+        {canReview && actions}
+      </div>
     </div>
 
-    <div className="customer-bookings__next">
+    {!canReview && <div className="customer-bookings__next">
       <div>
         <strong>{getNextStepTitle(displayStatus, responseWindowOpen)}</strong>
         <p>{getStatusMessage(booking, displayStatus, now)}</p>
       </div>
-      <div className="customer-bookings__actions">
-        {responseWindowOpen && <>
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => onConfirmCompletion(booking)}>
-            {actionBusyId === booking.id ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} />}Confirm completion
-          </button>
-          {!visibleForm && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm("issue"); setFormError(""); }}>Report an issue</button>}
-        </>}
-        {canReview && !hasReview && !visibleForm && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm("review"); setFormError(""); }}><Star size={16} />Rate &amp; review</button>}
-        {hasReview && <span className="customer-bookings__rating" aria-label={`Your rating: ${booking.customerRating} out of 5`}><Star size={15} fill="currentColor" aria-hidden="true" />{booking.customerRating}/5</span>}
-        <button type="button" className="btn-secondary" aria-expanded={detailsOpen} aria-controls={detailsOpen ? `details-${booking.id}` : undefined}
-          onClick={() => setDetailsOpen(!detailsOpen)}>{detailsOpen ? "Hide details" : "View details"}<ChevronDown size={15} aria-hidden="true" /></button>
-      </div>
-    </div>
+      {actions}
+    </div>}
 
     {visibleForm && <form className="customer-bookings__editor" onSubmit={submit}>
       <h4>{form === "issue" ? "Tell us what happened" : "Review this service"}</h4>
@@ -294,6 +302,7 @@ function CustomerBookingCard({ booking, now, actionBusyId, onCancel, onConfirmCo
           {booking.instructions && <div><dt>Your instructions</dt><dd>{booking.instructions}</dd></div>}
           {booking.cancellationReason && <div><dt>Cancellation note</dt><dd>{booking.cancellationReason}</dd></div>}
           {booking.status === "Disputed" && booking.issueRemarks && <div><dt>Reported issue</dt><dd>{booking.issueRemarks}</dd></div>}
+          {canReview && <div><dt>Completion</dt><dd>{getStatusMessage(booking, displayStatus, now)}</dd></div>}
           {hasReview && <div><dt>Your review</dt><dd>{booking.customerReview}<small>Submitted {new Date(booking.customerReviewedAt).toLocaleDateString()}</small></dd></div>}
         </dl>
         <div className="customer-bookings__actions">

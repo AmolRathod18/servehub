@@ -57,6 +57,9 @@
 .customer-bookings__identity h3 { margin: 2px 0 4px; font-size: clamp(1.1rem,2.6vw,1.42rem); }
 .customer-bookings__identity p { color: var(--cb-muted); font-size: .83rem; }
 .customer-bookings__badge { justify-self: start; padding: 5px 9px; border-radius: 100px; font-size: .73rem; font-weight: 750; line-height: 1.25; }
+.customer-bookings__summary-end { display: grid; justify-items: end; gap: 8px; }
+.customer-bookings__summary-end .customer-bookings__badge { justify-self: end; }
+.customer-bookings__summary-end--finished .customer-bookings__actions { justify-content: end; }
 .customer-bookings__next { display: flex; align-items: center; gap: 9px 20px; justify-content: space-between; flex-wrap: wrap; margin-top: 11px; padding: 10px 11px; border-radius: 8px; background: #f6f9f6; }
 .customer-bookings__booking--action .customer-bookings__next { background: #fff4dd; color: #5b421c; }
 .customer-bookings__next > div:first-child { flex: 1 1 260px; min-width: 0; }
@@ -89,5 +92,7 @@
 @media (max-width: 480px) {
   .customer-bookings__summary { grid-template-columns: 42px minmax(0,1fr); gap: 7px 9px; }
   .customer-bookings__date { width: 42px; height: 50px; }
-  .customer-bookings__badge { grid-column: 2; }
+  .customer-bookings__summary-end { grid-column: 2; justify-items: start; }
+  .customer-bookings__summary-end .customer-bookings__badge { justify-self: start; }
+  .customer-bookings__summary-end--finished .customer-bookings__actions { justify-content: start; }
 }
