@@ -1,0 +1,15 @@
+.sh-about .sh-about__section { padding-block: clamp(38px, 6vw, 78px); }
+.sh-about__section > h2 { margin: 0 0 20px; font-size: clamp(1.45rem, 3.2vw, 2.2rem); line-height: 1.15; font-weight: 750; letter-spacing: -.035em; }
+.sh-about__paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 22px); }
+.sh-about__path { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: clamp(18px, 3.5vw, 34px); border: 1px solid #dbe6d9; border-radius: 16px; background: #fff; color: #15382e; }
+.sh-about__path > .sh-inline-link { margin-top: auto; padding-block: 11px 3px; }
+.sh-about__mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #e9f3e6; color: #2a6449; }
+.sh-about__path p, .sh-about__trust p { margin: 0; max-width: 56ch; color: #466357; font-size: .92rem; line-height: 1.6; }
+.sh-about__path .sh-about__label { color: #2d6849; font-size: .73rem; font-weight: 750; text-transform: uppercase; letter-spacing: .1em; }
+.sh-about__path h3, .sh-about__trust h3 { margin: 0; font-size: clamp(1.15rem, 2.6vw, 1.48rem); line-height: 1.2; font-weight: 750; letter-spacing: -.02em; }
+.sh-about__trust { background: #103c33; color: #f2f8ef; }
+.sh-about__trust ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 30px); padding: 0; margin: 0; list-style: none; }
+.sh-about__trust li { padding-top: 14px; border-top: 1px solid #5e8271; }
+.sh-about__trust svg { margin-bottom: 8px; color: #c9eca5; }
+.sh-about__trust p { margin-top: 7px; color: #d2e5d8; }
+@media (max-width: 650px) { .sh-about__paths, .sh-about__trust ul { grid-template-columns: minmax(0, 1fr); } }

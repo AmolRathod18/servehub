@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, FileCheck2, LockKeyhole, Mail, ShieldCheck, UserRoundPlus } from "lucide-react";
+import { ArrowRight, BadgeCheck, FileCheck2, LockKeyhole, ShieldCheck, UserRoundPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const publicEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL || "amolrathod5655@gmail.com";
@@ -15,21 +15,7 @@ function InfoHero({ eyebrow, title, description }) {
   );
 }
 
-export function AboutPage() {
-  return (
-    <main id="main-content" className="sh-public-page">
-      <InfoHero eyebrow="About ServeHub" title="A clearer way to find trusted expertise." description="ServeHub helps customers discover verified professionals and request services, while giving providers a reviewed profile and a place to manage bookings." />
-      <section className="sh-shell sh-public-section sh-info-grid">
-        <article><span><UserRoundPlus size={19} /></span><h2>One professional profile</h2><p>Keep contact details, service categories, skills, experience and service areas together in one workspace.</p></article>
-        <article><span><LockKeyhole size={19} /></span><h2>Private verification documents</h2><p>Identity documents are provided for authorized review and are not displayed in public profile listings.</p></article>
-        <article><span><BadgeCheck size={19} /></span><h2>A reviewed public presence</h2><p>Only approved providers who enable public listing can appear in the verified-professional directory.</p></article>
-      </section>
-      <section className="sh-public-section sh-public-section--muted">
-        <div className="sh-shell sh-info-callout"><div><p className="sh-public-eyebrow">Our scope</p><h2>Onboarding, discovery and booking requests.</h2><p>Provider applications are reviewed by administrators. Eligible public profiles can receive appointment requests; providers confirm or decline each request. ServeHub does not process payments.</p></div><Link className="sh-public-button" to="/how-it-works">How it works <ArrowRight size={16} /></Link></div>
-      </section>
-    </main>
-  );
-}
+export { AboutPage } from "./AboutPage.jsx";
 
 export function HowItWorksPage() {
   const steps = [
@@ -62,20 +48,7 @@ export function BecomeProviderPage() {
   );
 }
 
-export function ContactPage() {
-  return (
-    <main id="main-content" className="sh-public-page">
-      <InfoHero eyebrow="Contact" title="We’re here to help you find the right next step." description="For questions about an application, sign in to your provider workspace to view its current status and any review remarks." />
-      <section className="sh-shell sh-public-section">
-        <div className="sh-contact-card">
-          <span><Mail size={21} /></span>
-          <div><p className="sh-public-eyebrow">General enquiries</p><h2>Contact ServeHub</h2><p>Use this email for general questions about the ServeHub portal. Do not send identity documents by email.</p><a href={`mailto:${publicEmail}`}>{publicEmail} <ArrowRight size={16} /></a></div>
-        </div>
-        <p className="sh-contact-note">For provider account support, use the same email address used to register so the team can locate your application. Never include a password in an email.</p>
-      </section>
-    </main>
-  );
-}
+export { ContactPage } from "./ContactPage.jsx";
 
 export function PrivacyPage() {
   return (

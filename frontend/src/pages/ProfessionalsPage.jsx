@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { LoaderCircle, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 import { EmptyCatalog, ProviderCard } from "../components/PublicCatalogCards.jsx";
+import PublicPageIntro from "../components/PublicPageIntro.jsx";
+import "./ProfessionalsPage.css";
 
 export default function ProfessionalsPage() {
   const [params, setParams] = useSearchParams();
@@ -12,13 +14,17 @@ export default function ProfessionalsPage() {
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [selectedLocation, setSelectedLocation] = useState(() => localStorage.getItem("servehub_location") || "");
   const query = params.get("query") || "";
   const category = params.get("category") || "";
   const service = params.get("service") || "";
   const location = params.has("location") ? params.get("location") : selectedLocation;
   const sort = params.get("sort") || "newest";
-  const page = Number(params.get("page") || 1);
+  const requestedPage = Number(params.get("page") || 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const categoryName = categories.find((item) => item.slug === category)?.name;
+  const hasFilters = Boolean(query || category || service || location || sort !== "newest");
 
   useEffect(() => {
     function syncLocation(event) {
@@ -41,67 +47,101 @@ export default function ProfessionalsPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     setLoading(true);
     setLoadError("");
     const requestParams = { sort, page, limit: 12 };
     if (query) requestParams.query = query;
     if (category) requestParams.category = category;
     if (location) requestParams.location = location;
-    api.get("/public/providers", { params: requestParams })
+    api.get("/public/providers", { params: requestParams, signal: controller.signal })
       .then(({ data }) => {
-        if (active) {
+        if (!controller.signal.aborted) {
           setProviders(data.providers);
           setPagination(data.pagination);
         }
       })
       .catch((error) => {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoadError(getErrorMessage(error));
-          toast.error(getErrorMessage(error));
         }
       })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [query, category, location, sort, page]);
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [query, category, location, sort, page, retryCount]);
 
   function update(key, value) {
     if (key === "location") setSelectedLocation(value);
     const next = new URLSearchParams(params);
     if (key === "category") next.delete("service");
-    if (value) next.set(key, value);
+    if (value || key === "location") next.set(key, value);
     else next.delete(key);
-    next.set("page", "1");
+    if (key !== "page") next.delete("page");
+    setParams(next, { replace: key === "query" || key === "location" });
+  }
+
+  function clearFilters() {
+    setSelectedLocation("");
+    const next = new URLSearchParams(params);
+    ["query", "category", "service", "sort", "page"].forEach((key) => next.delete(key));
+    next.set("location", "");
     setParams(next);
   }
 
   return (
-    <main id="main-content" className="sh-public-page">
-      <section className="sh-public-hero sh-public-hero--compact">
-        <div className="sh-shell">
-          <p className="sh-public-eyebrow">Approved profiles only</p>
-          <h1>Meet verified professionals.</h1>
-          <p>Profiles are shown only after admin approval and provider opt-in. Bookable services can be requested from a professional’s profile; the provider must accept the request.</p>
+    <main id="main-content" className="sh-public-page sh-pro-directory">
+      <PublicPageIntro
+        eyebrow="Professional directory"
+        title="Find a professional"
+        description="Browse approved profiles by service category or location. Open a profile to see experience and any services available to request."
+      >
+        <span className="sh-pro-directory__proof"><ShieldCheck size={17} aria-hidden="true" /> Approved, public profiles only</span>
+      </PublicPageIntro>
+      <section className="sh-shell sh-pro-directory__body" aria-labelledby="professional-results-title">
+        <div className="sh-pro-directory__filters">
+          <div className="sh-pro-directory__filter-heading">
+            <h2><SlidersHorizontal size={18} aria-hidden="true" /> Refine your search</h2>
+            {hasFilters && <button type="button" className="sh-pro-directory__clear" onClick={clearFilters}>Clear filters</button>}
+          </div>
+          <div className="sh-pro-directory__fields">
+            <label><span>Provider name</span><span className="sh-pro-directory__input"><Search size={17} aria-hidden="true" /><input type="search" maxLength={100} value={query} onChange={(event) => update("query", event.target.value)} placeholder="Search by name" /></span></label>
+            <label><span>Service category</span><select value={category} onChange={(event) => update("category", event.target.value)}><option value="">All categories</option>{category && !categoryName && <option value={category}>{category}</option>}{categories.map((item) => <option value={item.slug} key={item.slug}>{item.name}</option>)}</select></label>
+            <label><span>Location</span><span className="sh-pro-directory__input"><MapPin size={17} aria-hidden="true" /><input type="search" maxLength={100} value={location} onChange={(event) => update("location", event.target.value)} placeholder="City or service area" /></span></label>
+            <label><span>Sort by</span><select value={sort} onChange={(event) => update("sort", event.target.value)}><option value="newest">Recently approved</option><option value="experience_desc">Most experience</option></select></label>
+          </div>
         </div>
-      </section>
-      <section className="sh-shell sh-public-section">
-        <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">Professional directory</p><h2>{service ? `Professionals for ${service}.` : "Explore public profiles."}</h2></div><span>{pagination.total} profiles</span></div>
-        <div className="sh-catalog-filters">
-          <label><Search size={16} /><span className="sr-only">Search professionals</span><input value={query} onChange={(event) => update("query", event.target.value)} placeholder="Search by provider name" /></label>
-          <label><span className="sr-only">Filter category</span><select value={category} onChange={(event) => update("category", event.target.value)}><option value="">All categories</option>{categories.map((item) => <option value={item.slug} key={item.slug}>{item.name}</option>)}</select></label>
-          <label><span className="sr-only">Filter location</span><input value={location} onChange={(event) => update("location", event.target.value)} placeholder="City or service area" /></label>
-          <label><span className="sr-only">Sort professionals</span><select value={sort} onChange={(event) => update("sort", event.target.value)}><option value="newest">Recently approved</option><option value="experience_desc">Experience: high to low</option></select></label>
+
+        <div className="sh-pro-directory__results-heading">
+          <div>
+            <h2 id="professional-results-title">{categoryName ? `Professionals in ${categoryName}` : "Browse profiles"}</h2>
+            {service && <p>Service interest: {service}. Check each profile for availability.</p>}
+          </div>
+          <span className="sh-pro-directory__count" aria-live="polite">
+            {loading ? "Searching…" : loadError ? "Results unavailable" : `${pagination.total.toLocaleString()} ${pagination.total === 1 ? "profile" : "profiles"}`}
+          </span>
         </div>
-        {loading ? <div className="sh-catalog-loading"><LoaderCircle className="animate-spin" />Loading public profiles…</div> : loadError ? <EmptyCatalog title="Public profiles couldn't be loaded">{loadError}</EmptyCatalog> : providers.length ? (
+
+        {loading ? <div className="sh-catalog-loading" role="status"><LoaderCircle className="animate-spin" aria-hidden="true" />Loading public profiles…</div> : loadError ? (
+          <div className="sh-pro-directory__state">
+            <EmptyCatalog title="Public profiles couldn’t be loaded">Something went wrong while retrieving profiles. Please try again.</EmptyCatalog>
+            <button className="sh-pro-directory__clear" type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button>
+          </div>
+        ) : providers.length ? (
           <>
             <div className="sh-professional-grid">{providers.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
-            <div className="sh-catalog-pagination"><span>Page {pagination.page} of {Math.max(pagination.pages, 1)}</span><div><button type="button" disabled={page <= 1} onClick={() => update("page", String(page - 1))}>Previous</button><button type="button" disabled={page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next</button></div></div>
+            {pagination.pages > 1 && <nav className="sh-catalog-pagination" aria-label="Profile results pages">
+              <span>Page {pagination.page} of {pagination.pages}</span>
+              <div><button type="button" disabled={page <= 1} onClick={() => update("page", String(page - 1))}><ChevronLeft size={15} aria-hidden="true" /> Previous</button><button type="button" disabled={page >= pagination.pages} onClick={() => update("page", String(page + 1))}>Next <ChevronRight size={15} aria-hidden="true" /></button></div>
+            </nav>}
           </>
-        ) : <EmptyCatalog title={service && location ? `No ${service} professionals in ${location} yet` : location ? `No public profiles in ${location} yet` : service ? `No professionals for ${service} yet` : "No public profiles available yet"}>
-          {service || location
-            ? "Try another service or area. Only approved professionals who have opted into public listing appear here."
-            : "Only approved professionals who have opted into public listing appear in this directory."}
-        </EmptyCatalog>}
+        ) : (
+          <div className="sh-pro-directory__state">
+            <EmptyCatalog title={hasFilters ? "No profiles match this search" : "No public profiles available yet"}>
+              {hasFilters ? "Try another name, category, or location." : "Approved professionals appear here once they choose to publish their profiles."}
+            </EmptyCatalog>
+            {hasFilters && <button className="sh-pro-directory__clear" type="button" onClick={clearFilters}>Clear filters</button>}
+          </div>
+        )}
       </section>
     </main>
   );
