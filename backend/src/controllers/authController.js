@@ -5,7 +5,7 @@ import Provider from "../models/Provider.js";
 import { authenticateWithGoogle } from "../services/googleAuthService.js";
 
 function createToken(user) {
-  return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
+  return jwt.sign({ sub: user.id, role: user.role, ver: user.authVersion ?? 0 }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d"
   });
 }

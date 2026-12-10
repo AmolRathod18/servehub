@@ -9,6 +9,9 @@ import LandingPage from "./pages/LandingPage.jsx";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
+const loadRecovery = () => import("./pages/PasswordRecovery.jsx");
+const ForgotPasswordPage = lazy(() => loadRecovery().then(({ ForgotPasswordPage }) => ({ default: ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => loadRecovery().then(({ ResetPasswordPage }) => ({ default: ResetPasswordPage })));
 const RegisterPage = lazy(() => import("./pages/RegisterPage.jsx"));
 const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
 const CategoriesPage = lazy(() => import("./pages/CategoriesPage.jsx"));
@@ -75,6 +78,8 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/customer" element={<RegisterPage accountType="customer" />} />
       </Route>
+      <Route path="/forgot-password" element={<Suspense fallback={<RouteLoading publicPage />}><ForgotPasswordPage /></Suspense>} />
+      <Route path="/reset-password" element={<Suspense fallback={<RouteLoading publicPage />}><ResetPasswordPage /></Suspense>} />
       <Route path="/admin/login" element={<Suspense fallback={<RouteLoading publicPage />}><LoginPage /></Suspense>} />
       <Route element={<RouteGuard role="customer" />}>
         <Route element={<PortalLayout role="customer" />}>

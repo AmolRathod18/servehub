@@ -16,3 +16,13 @@ export const googleAuthRules = [
   body("credential").isString().isLength({ min: 50, max: 8192 }).withMessage("A valid Google credential is required"),
   body("role").optional().isIn(["customer", "provider"]).withMessage("Choose customer or provider")
 ];
+
+export const forgotPasswordRules = [
+  body("email").isString().bail().trim().isEmail().isLength({ max: 254 }).withMessage("Enter a valid email address")
+];
+
+export const resetPasswordRules = [
+  body("token").isString().bail().matches(/^[a-f0-9]{64}$/).withMessage("This reset link is invalid or has expired. Request a new one."),
+  body("password").isString().withMessage("Enter a new password").bail().isLength({ min: 8 }).withMessage("Use at least 8 characters").bail().custom((value) => Buffer.byteLength(value, "utf8") <= 72)
+    .withMessage("Choose a password at least 8 characters long and at most 72 bytes")
+];

@@ -147,3 +147,32 @@ test("Google authentication validates credentials and only allows customer or pr
   assert.ok(body.errors.some((error) => error.field === "credential"));
   assert.ok(body.errors.some((error) => error.field === "role"));
 });
+
+test("password recovery routes validate inputs and do not claim mail delivery without a sender", async (t) => {
+  const previous = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous;
+  });
+  const baseUrl = await createServer(t);
+  const post = (path, body) => fetch(baseUrl + path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+
+  const invalidEmail = await post("/api/auth/forgot-password", { email: "not-an-email" });
+  assert.equal(invalidEmail.status, 400);
+  assert.equal(invalidEmail.headers.get("cache-control"), "no-store");
+  assert.equal((await invalidEmail.json()).errors[0].field, "email");
+
+  const unavailable = await post("/api/auth/forgot-password", { email: "fixture@example.test" });
+  assert.equal(unavailable.status, 503);
+  assert.match((await unavailable.json()).message, /temporarily unavailable/);
+
+  const invalidToken = await post("/api/auth/reset-password", { token: "incomplete-link", password: "example-password" });
+  assert.equal(invalidToken.status, 400);
+  assert.equal(invalidToken.headers.get("cache-control"), "no-store");
+  const invalidTokenBody = await invalidToken.json();
+  assert.equal(invalidTokenBody.errors[0].field, "token");
+  assert.ok(!JSON.stringify(invalidTokenBody).includes("incomplete-link"));
+});

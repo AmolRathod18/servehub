@@ -52,6 +52,7 @@ export default function LoginPage() {
       description={isAdminLogin ? "Sign in to review applications and manage approvals." : "Access your bookings, profile, and service requests."}
     >
       <form noValidate onSubmit={handleSubmit(submit)} className="sh-auth__form">
+        {!isAdminLogin && location.state?.passwordReset && <p className="sh-auth__success" role="status">Password updated. Sign in with your new password.</p>}
         {submitError && <p className="sh-auth__error sh-auth__error--server" role="alert">{submitError}</p>}
         <label className="sh-auth__field">
           <span>Email address</span>
@@ -70,6 +71,8 @@ export default function LoginPage() {
         <AuthPasswordField label="Password" autoComplete="current-password" placeholder="Your password"
           registration={register("password", { required: "Password is required" })}
           error={errors.password?.message} />
+
+        {!isAdminLogin && <Link to="/forgot-password" className="sh-auth__recovery-link">Forgot password?</Link>}
 
         <button type="submit" disabled={busy || googleBusy} className="sh-auth__submit">
           {busy ? "Signing in…" : "Sign in"}

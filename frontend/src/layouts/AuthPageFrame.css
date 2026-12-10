@@ -138,3 +138,26 @@
 @media (max-width: 359px) {
   .sh-auth__panel { padding-inline: 14px; }
 }
+
+.sh-auth__recovery-link {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 35px;
+  color: #245d46;
+  font-size: .88rem;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sh-auth__success {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid #d0e5d6;
+  border-radius: 10px;
+  background: #eef8ef;
+  color: #245d46;
+  font-size: .88rem;
+  line-height: 1.5;
+}
