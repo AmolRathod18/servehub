@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileCheck2, LayoutDashboard, LoaderCircle, MapPin, RefreshCw, Save, Send, ShieldCheck, Upload, UserRound } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Clock3, FileCheck2, LayoutDashboard, LoaderCircle, RefreshCw, Save, Send, ShieldCheck, Upload, UserRound } from "lucide-react";
 import toast from "react-hot-toast";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api.js";
@@ -30,10 +30,10 @@ const documentTypes = [
 
 const sections = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "profile", label: "Personal information", icon: UserRound },
-    { id: "professional", label: "Professional details", icon: BadgeCheck },
+    { id: "profile", label: "Personal details", icon: UserRound },
+    { id: "professional", label: "Services & skills", icon: BadgeCheck },
     { id: "documents", label: "Documents", icon: FileCheck2 },
-    { id: "review", label: "Review & submit", icon: Send }
+    { id: "review", label: "Application", icon: Send }
   ];
 
 const applicationSteps = [
@@ -271,154 +271,135 @@ export default function ProviderDashboard() {
     <button className="btn-secondary mt-3" type="button" onClick={() => { setLoading(true); setProfileAttempt((n) => n + 1); }}><RefreshCw size={15} />Try again</button>
   </div>;
 
+  const approved = provider.applicationStatus === "Approved";
+  const pending = provider.applicationStatus === "Pending";
+  const rejected = provider.applicationStatus === "Rejected";
+  const providerName = user?.name?.trim();
+  const initials = providerName?.split(/\s+/).slice(0, 2).map((part) => [...part][0]).join("").toUpperCase();
+  const sectionLabel = activeSection === "overview" ? "Overview" : sections.find(({ id }) => id === activeSection)?.label;
+
   return (
-    <div className="provider-dashboard">
-      <header className="provider-workspace__header">
+    <div className="provider-dashboard provider-workspace">
+      <header className="provider-workspace__masthead">
         <div>
-          <p className="provider-workspace__eyebrow">Provider workspace</p>
+          <p className="provider-workspace__eyebrow">ServeHub / Provider</p>
           <h1>Provider dashboard</h1>
-          <p>Manage your application, booking requests, and weekly availability.</p>
         </div>
-        <Link to="/provider/bookings" className="provider-workspace__bookings"><CalendarDays size={17} aria-hidden="true" /> My bookings <ArrowRight size={16} aria-hidden="true" /></Link>
+        <div className="provider-workspace__shortcuts">
+          <Link to="/provider/bookings#availability"><Clock3 size={16} aria-hidden="true" />Availability</Link>
+          <Link to="/provider/bookings"><CalendarDays size={16} aria-hidden="true" />My bookings <ArrowRight size={15} aria-hidden="true" /></Link>
+        </div>
       </header>
 
-      <section className="provider-workspace__priority" aria-labelledby="provider-priority-title">
-        <div className="provider-workspace__priority-copy">
-          <div className="provider-workspace__priority-status"><ShieldCheck size={18} aria-hidden="true" /><span>Verification</span><StatusBadge status={provider.applicationStatus} /></div>
-          <h2 id="provider-priority-title">{provider.applicationStatus === "Approved" ? "Your application is approved" : provider.applicationStatus === "Pending" ? "Your application is under review" : provider.applicationStatus === "Rejected" ? "Updates requested" : "Get your profile ready for review"}</h2>
-          <p>{provider.applicationStatus === "Approved"
-            ? (provider.publicListingEnabled ? "Your profile is listed in the public directory." : "Your profile is hidden from the public directory until you turn on listing.")
-            : provider.applicationStatus === "Pending" ? "You can still edit your profile while our review team checks it."
-            : provider.applicationStatus === "Rejected" ? provider.rejectionRemarks || "Check your details and resubmit your application for review."
-            : "Add your details, choose the services you offer, and upload your identity proof."}</p>
-        </div>
-        {provider.applicationStatus === "Approved" ? (
-          <Link className="provider-workspace__next" to="/provider/bookings#availability">Manage availability <ArrowRight size={16} aria-hidden="true" /></Link>
-        ) : (
-          <button className="provider-workspace__next" type="button" onClick={() => selectSection(canSubmit ? nextSection : "review")}>
-            {provider.applicationStatus === "Pending" ? "View application" : nextSection === "review" ? "Review application" : "Continue application"} <ArrowRight size={16} aria-hidden="true" />
+      <nav className="provider-workspace__nav" aria-label="Provider dashboard sections">
+        {sections.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" onClick={() => selectSection(id)}
+            aria-current={activeSection === id ? "page" : undefined}>
+            <Icon size={17} aria-hidden="true" />{label}
           </button>
-        )}
-      </section>
+        ))}
+      </nav>
 
-      <div className="provider-dashboard__workspace grid items-start gap-5 lg:grid-cols-[190px_minmax(0,1fr)]">
-        <nav className="provider-dashboard__tabs card provider-workspace__tabs" aria-label="Provider dashboard sections">
-          {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => selectSection(id)} aria-pressed={activeSection === id} className={`provider-dashboard__tab flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-3 text-left text-xs font-semibold transition lg:w-full lg:text-sm ${activeSection === id ? "provider-dashboard__tab--active bg-brand-light text-brand" : "text-slate-500 hover:bg-slate-50"}`}><Icon size={17} aria-hidden="true" />{label}</button>)}
-        </nav>
-
-        <section className="provider-dashboard__panel provider-workspace__panel card" ref={panelRef} tabIndex={-1} aria-label={sections.find((item) => item.id === activeSection)?.label}>
-          {activeSection === "overview" && <>
-            <header className="provider-dashboard__panel-heading mb-5">
-              <h2 className="text-lg font-extrabold">Overview</h2>
-              <p className="mt-1 text-sm text-slate-500">A quick view of your booking activity and provider profile.</p>
-            </header>
-            <div className="provider-dashboard__kpis">
-              {[
-                { label: "Total bookings", value: overview.totalBookings, icon: CalendarDays, tone: "mint" },
-                { label: "Pending requests", value: overview.pendingRequests, icon: Clock3, tone: "amber" },
-                { label: "Upcoming services", value: overview.upcomingBookings.length, icon: MapPin, tone: "blue" },
-                { label: "Completed services", value: overview.completedServices, icon: CheckCircle2, tone: "green" }
-              ].map(({ label, value, icon: Icon, tone }) => (
-                <article className={`provider-dashboard__kpi provider-dashboard__kpi--${tone}`} key={label}>
-                  <span><Icon size={18} /></span>
-                  <strong>{overviewLoading || overviewError ? "—" : value.toLocaleString()}</strong>
-                  <p>{label}</p>
-                </article>
-              ))}
-            </div>
-
-            <div className="provider-dashboard__overview-grid">
-              <div className="provider-dashboard__overview-main">
-                <section className="provider-dashboard__surface">
-                  <div className="provider-dashboard__surface-heading">
-                    <div><h3>Upcoming appointments</h3><p>Your next scheduled services.</p></div>
-                    <Link to="/provider/bookings">All bookings <ArrowRight size={15} /></Link>
+      <section className={`provider-workspace__panel ${activeSection === "overview" ? "" : "provider-workspace__editor"}`}
+        ref={panelRef} tabIndex={-1} aria-label={sectionLabel}>
+        {activeSection === "overview" && <>
+          <h2 className="sr-only">Overview</h2>
+          <div className="provider-workspace__layout">
+            <div className="provider-workspace__main">
+              {!approved && (
+                <section className="provider-workspace__sheet provider-workspace__onboarding" aria-labelledby="provider-priority-title">
+                  <div className="provider-workspace__section-kicker"><ShieldCheck size={16} aria-hidden="true" />Verification <StatusBadge status={provider.applicationStatus} /></div>
+                  <h3 id="provider-priority-title">{pending ? "Application under review" : rejected ? "Updates requested" : "Set up your provider profile"}</h3>
+                  <p>{pending ? "You can still edit and save your profile while the team reviews your application."
+                    : rejected ? provider.rejectionRemarks || "Check your details and resubmit when ready."
+                    : "Complete the steps below before sending your application for review."}</p>
+                  <div className="provider-workspace__progress-row">
+                    <div className="provider-dashboard__progress-track" role="progressbar" aria-label="Application checklist completion" aria-valuenow={completion}><span style={{ width: `${completion}%` }} /></div>
+                    <span>{completedItems} of {checklistTotal} saved requirements complete</span>
                   </div>
-                  {overviewLoading ? <p className="provider-dashboard__inline-state"><LoaderCircle className="animate-spin" size={16} />Loading appointment data…</p>
-                    : overviewError ? <div className="provider-dashboard__error"><p>{overviewError}</p><button type="button" onClick={loadOverview}><RefreshCw size={14} />Try again</button></div>
-                      : overview.upcomingBookings.length ? <div className="provider-dashboard__appointment-list">
-                        {overview.upcomingBookings.slice(0, 4).map((booking) => (
-                          <article className="provider-dashboard__appointment" key={booking.id}>
-                            <span className="provider-dashboard__appointment-date"><CalendarDays size={16} />{formatBookingStart(booking)}</span>
-                            <div className="provider-dashboard__appointment-details">
-                              <strong>{booking.serviceName}</strong>
-                              <span>{booking.customer.name} <span aria-hidden="true">·</span> {booking.categoryName}</span>
-                            </div>
-                            <span className={`provider-dashboard__booking-status provider-dashboard__booking-status--${bookingStatusClasses[getDisplayBookingStatus(booking, new Date())] || "closed"}`}>{getDisplayBookingStatus(booking, new Date())}</span>
-                          </article>
-                        ))}
-                      </div> : <div className="provider-dashboard__empty"><CalendarDays size={18} /><p>No upcoming appointments</p><span>New bookings will appear here once customers request your services.</span></div>}
-                </section>
-
-                <section className="provider-dashboard__surface">
-                  <div className="provider-dashboard__surface-heading">
-                    <div><h3>Recent booking activity</h3><p>Latest booking requests and status updates.</p></div>
-                    <Link to="/provider/bookings">View all <ArrowRight size={15} /></Link>
-                  </div>
-                  {overviewLoading ? <p className="provider-dashboard__inline-state"><LoaderCircle className="animate-spin" size={16} />Loading recent activity…</p>
-                    : overviewError ? <p className="provider-dashboard__empty-copy">Booking activity is temporarily unavailable.</p>
-                      : overview.recentBookings.length ? <div className="provider-dashboard__activity-list">
-                        {overview.recentBookings.slice(0, 4).map((booking) => {
-                          const displayStatus = getDisplayBookingStatus(booking, new Date());
-                          return <Link className="provider-dashboard__activity" to="/provider/bookings" key={booking.id}>
-                            <span className="provider-dashboard__activity-icon"><CalendarDays size={15} /></span>
-                            <span className="provider-dashboard__activity-details"><strong>{booking.serviceName}</strong><small>{booking.customer.name} · {formatBookingStart(booking)}</small></span>
-                            <span className={`provider-dashboard__booking-status provider-dashboard__booking-status--${bookingStatusClasses[displayStatus] || "closed"}`}>{displayStatus}</span>
-                          </Link>;
-                        })}
-                      </div> : <div className="provider-dashboard__empty"><CalendarDays size={18} /><p>No booking activity yet</p><span>Your booking requests and updates will appear here.</span></div>}
-                </section>
-              </div>
-
-              <aside className="provider-dashboard__overview-side">
-                <section className="provider-dashboard__surface provider-dashboard__profile-progress">
-                  <div className="provider-dashboard__surface-heading">
-                    <div><h3>Application checklist</h3><p>See what’s saved and what’s missing.</p></div>
-                    <strong>{completion}%</strong>
-                  </div>
-                  <div className="provider-dashboard__progress-track" role="progressbar" aria-label="Application checklist completion" aria-valuenow={completion}><span style={{ width: `${completion}%` }} /></div>
-                  <p className="provider-workspace__check-summary">{completedItems} of {checklistTotal} saved requirements complete</p>
-                  <ul className="provider-workspace__checklist">
-                    {checklist.map((step) => <li key={step.id}>
+                  <ol className="provider-workspace__steps">
+                    {checklist.map((step, i) => <li key={step.id}>
                       <button type="button" onClick={() => selectSection(step.id)}>
-                        {step.complete === step.total ? <CheckCircle2 size={15} aria-hidden="true" /> : <CircleAlert size={15} aria-hidden="true" />}
+                        <span className="provider-workspace__step-number" aria-hidden="true">{step.complete === step.total ? <CheckCircle2 size={19} /> : `0${i + 1}`}</span>
                         <span>{step.label}<small>{step.complete === step.total ? "Complete" : `${step.total - step.complete} remaining`}</small></span>
-                        <ArrowRight size={14} aria-hidden="true" />
+                        <ArrowRight size={16} aria-hidden="true" />
                       </button>
                     </li>)}
-                  </ul>
+                  </ol>
+                  <button type="button" className="provider-workspace__primary" onClick={() => selectSection(canSubmit ? nextSection : "review")}>
+                    {pending ? "View application" : nextSection === "review" ? "Review application" : "Continue application"} <ArrowRight size={16} aria-hidden="true" />
+                  </button>
                 </section>
+              )}
 
-                <section className="provider-dashboard__surface">
-                  <div className="provider-dashboard__surface-heading"><div><h3>Verification & listing</h3><p>Profile visibility at a glance.</p></div></div>
-                  <div className="provider-dashboard__verification">
-                    <span className="provider-dashboard__verification-icon"><ShieldCheck size={17} /></span>
-                    <div><strong>Application</strong><StatusBadge status={provider.applicationStatus} /></div>
+              <section className="provider-workspace__sheet provider-workspace__bookings" aria-labelledby="provider-schedule-title">
+                <header className="provider-workspace__sheet-header">
+                  <div><p className="provider-workspace__eyebrow">Schedule</p><h3 id="provider-schedule-title">Upcoming appointments</h3></div>
+                  <Link to="/provider/bookings">All bookings <ArrowRight size={16} aria-hidden="true" /></Link>
+                </header>
+                <dl className="provider-workspace__stats">
+                  {[
+                    ["Pending", overview.pendingRequests],
+                    ["Upcoming", overview.upcomingBookings.length],
+                    ["Completed", overview.completedServices],
+                    ["Total", overview.totalBookings]
+                  ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{overviewLoading || overviewError ? "—" : value.toLocaleString()}</dd></div>)}
+                </dl>
+                {overviewLoading ? <p className="provider-dashboard__inline-state"><LoaderCircle className="animate-spin" size={16} />Loading appointment data…</p>
+                  : overviewError ? <div className="provider-dashboard__error"><p>{overviewError}</p><button type="button" onClick={loadOverview}><RefreshCw size={14} />Try again</button></div>
+                    : overview.upcomingBookings.length ? <div className="provider-dashboard__appointment-list">
+                      {overview.upcomingBookings.slice(0, 4).map((booking) => (
+                        <article className="provider-dashboard__appointment" key={booking.id}>
+                          <span className="provider-dashboard__appointment-date"><CalendarDays size={16} />{formatBookingStart(booking)}</span>
+                          <div className="provider-dashboard__appointment-details">
+                            <strong>{booking.serviceName}</strong>
+                            <span>{booking.customer.name} <span aria-hidden="true">·</span> {booking.categoryName}</span>
+                          </div>
+                          <span className={`provider-dashboard__booking-status provider-dashboard__booking-status--${bookingStatusClasses[getDisplayBookingStatus(booking, new Date())] || "closed"}`}>{getDisplayBookingStatus(booking, new Date())}</span>
+                        </article>
+                      ))}
+                    </div> : <div className="provider-dashboard__empty"><CalendarDays size={18} /><p>No upcoming appointments</p><span>Scheduled and pending services will appear here.</span></div>}
+              </section>
+
+              {!overviewLoading && !overviewError && overview.recentBookings.length > 0 && (
+                <section className="provider-workspace__sheet" aria-labelledby="provider-activity-title">
+                  <header className="provider-workspace__sheet-header">
+                    <h3 id="provider-activity-title">Recent activity</h3>
+                    <Link to="/provider/bookings">View all <ArrowRight size={16} aria-hidden="true" /></Link>
+                  </header>
+                  <div className="provider-dashboard__activity-list">
+                    {overview.recentBookings.slice(0, 4).map((booking) => {
+                      const displayStatus = getDisplayBookingStatus(booking, new Date());
+                      return <Link className="provider-dashboard__activity" to="/provider/bookings" key={booking.id}>
+                        <span className="provider-dashboard__activity-icon"><CalendarDays size={15} /></span>
+                        <span className="provider-dashboard__activity-details"><strong>{booking.serviceName}</strong><small>{booking.customer.name} · {formatBookingStart(booking)}</small></span>
+                        <span className={`provider-dashboard__booking-status provider-dashboard__booking-status--${bookingStatusClasses[displayStatus] || "closed"}`}>{displayStatus}</span>
+                      </Link>;
+                    })}
                   </div>
-                  {provider.applicationStatus === "Approved" ? <label className="provider-dashboard__listing-toggle">
-                    <span><strong>Public directory</strong><small>{listingBusy ? "Saving visibility…" : provider.publicListingEnabled ? "Listed in the public directory." : "Hidden from the public directory."}</small></span>
-                    <input type="checkbox" className="h-4 w-4 accent-brand" checked={Boolean(provider.publicListingEnabled)} disabled={listingBusy} onChange={(event) => updatePublicListing(event.target.checked)} />
-                  </label> : <p className="provider-dashboard__listing-message">{provider.applicationStatus === "Pending" ? "Your listing option will be available after approval." : "Complete and submit your profile to become eligible for approval."}</p>}
-                  {provider.submittedAt && <p className="provider-dashboard__submitted-date">Submitted {new Date(provider.submittedAt).toLocaleDateString()}</p>}
                 </section>
-
-                <section className="provider-dashboard__surface provider-dashboard__attention">
-                  <span className="provider-dashboard__attention-icon"><Clock3 size={17} /></span>
-                  <div>
-                    <h3>Needs your attention</h3>
-                    {overviewLoading ? <p>Checking pending requests…</p> : <>
-                      {overviewError ? <p>Booking requests could not be loaded.</p> : overview.pendingRequests > 0 && <p>{overview.pendingRequests} booking request{overview.pendingRequests === 1 ? "" : "s"} waiting for your response.</p>}
-                      {canSubmit && <button type="button" className="provider-dashboard__text-action" onClick={() => selectSection("review")}>Complete your application <ArrowRight size={15} /></button>}
-                      {!overviewError && !overview.pendingRequests && !canSubmit && <p>You’re all caught up on booking requests.</p>}
-                    </>}
-                  </div>
-                  {overview.pendingRequests > 0 && <Link to="/provider/bookings" aria-label="Review booking requests"><ArrowRight size={16} /></Link>}
-                </section>
-
-                <Link className="provider-dashboard__availability-link" to="/provider/bookings#availability"><Clock3 size={17} /><span><strong>Manage availability</strong><small>Update weekly service hours</small></span><ArrowRight size={16} /></Link>
-              </aside>
+              )}
             </div>
-          </>}
+
+            <aside className="provider-workspace__sheet provider-workspace__account" aria-labelledby="provider-account-title">
+              <p className="provider-workspace__eyebrow" id="provider-account-title">Your provider profile</p>
+              <div className="provider-workspace__identity">
+                <span className="provider-workspace__avatar" aria-hidden="true">{initials || <UserRound size={23} />}</span>
+                <div><strong>{providerName || "Provider account"}</strong>
+                  <small>{provider.serviceLocation || provider.city || "Add your service area"}</small></div>
+              </div>
+              <div className="provider-workspace__account-status"><span>Verification</span><StatusBadge status={provider.applicationStatus} /></div>
+              {approved && <label className="provider-dashboard__listing-toggle">
+                <span><strong>Public directory</strong><small>{listingBusy ? "Saving visibility…" : provider.publicListingEnabled ? "Listed in the public directory." : "Hidden from the public directory."}</small></span>
+                <input type="checkbox" className="h-4 w-4 accent-brand" checked={Boolean(provider.publicListingEnabled)} disabled={listingBusy} onChange={(event) => updatePublicListing(event.target.checked)} />
+              </label>}
+              <div className="provider-workspace__account-links">
+                <button type="button" onClick={() => selectSection("profile")}>Edit personal details <ArrowRight size={15} aria-hidden="true" /></button>
+                <button type="button" onClick={() => selectSection("professional")}>Edit services & skills <ArrowRight size={15} aria-hidden="true" /></button>
+              </div>
+            </aside>
+          </div>
+        </>}
 
           {activeSection === "profile" && <>
             <div className="provider-dashboard__panel-heading mb-6"><h2 className="text-lg font-extrabold">Personal information</h2><p className="mt-1 text-sm text-slate-500">Update your contact details, location, and professional information.</p></div>
@@ -478,7 +459,7 @@ export default function ProviderDashboard() {
               </label>
               <label className={`mt-4 flex min-h-24 cursor-pointer flex-col items-center justify-center text-center ${uploading ? "pointer-events-none opacity-60" : ""}`}><span className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-white text-brand shadow-sm"><Upload size={18} /></span><span className="text-sm font-bold">{uploading ? "Uploading securely…" : `Choose ${documentTypes.find((type) => type.value === documentType)?.label.toLowerCase()}`}</span><span className="mt-1 text-xs text-slate-400">PDF, JPEG, PNG, or WebP · up to 5 MB (4 files maximum)</span><input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(event) => uploadFiles(event, "documents")} /></label>
             </div>}
-            {provider.documents?.length ? <div className="space-y-3">{provider.documents.map((document) => <div key={document.filename} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-4"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-brand"><FileCheck2 size={18} /></span><div><p className="max-w-[220px] truncate text-sm font-bold">{document.originalName}</p><p className="mt-1 text-xs text-slate-400">{documentTypes.find((type) => type.value === document.documentType)?.label || "Identity proof"} · {(document.size / 1024 / 1024).toFixed(2)} MB · Added {new Date(document.uploadedAt).toLocaleDateString()}</p></div></div><PrivateFile url={`/providers/files/${document.filename}`} name="View document" /></div>)}</div> : <div className="rounded-xl bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No verification documents uploaded yet.</div>}
+            {provider.documents?.length ? <div className="space-y-3">{provider.documents.map((document) => <div key={document.filename} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-4"><div className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-50 text-brand"><FileCheck2 size={18} /></span><div className="min-w-0"><p className="break-words text-sm font-bold">{document.originalName}</p><p className="mt-1 text-xs text-slate-400">{documentTypes.find((type) => type.value === document.documentType)?.label || "Identity proof"} · {(document.size / 1024 / 1024).toFixed(2)} MB · Added {new Date(document.uploadedAt).toLocaleDateString()}</p></div></div><PrivateFile url={`/providers/files/${document.filename}`} name="View document" /></div>)}</div> : <div className="rounded-xl bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No verification documents uploaded yet.</div>}
           </>}
 
           {activeSection === "review" && <>
@@ -496,8 +477,7 @@ export default function ProviderDashboard() {
             {canSubmit && <form onSubmit={handleSubmit(submitApplication)} className="mt-6 border-t border-slate-100 pt-5"><button disabled={submitting} className="btn-primary">{submitting ? "Submitting…" : <><Send size={16} />Submit application</>}</button><p className="mt-2 text-xs text-slate-400">You can save a draft from the other sections at any time.</p></form>}
             {provider.applicationStatus === "Pending" && <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">Your application is already with our review team. You can continue saving profile updates while it is pending.</p>}
           </>}
-        </section>
-      </div>
+      </section>
     </div>
   );
 }
