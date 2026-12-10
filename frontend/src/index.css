@@ -29,3 +29,8 @@ a { color: inherit; text-decoration: none; }
 .card { @apply rounded-2xl border border-slate-100 bg-white p-5 shadow-card sm:p-6; }
 .table-wrap { @apply overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-card; }
 .table-cell { @apply whitespace-nowrap px-4 py-3.5 text-sm; }
+
+/* Use the original transparent mark with a light tint on dark chrome. */
+.sh-brand-mark--on-dark {
+  filter: brightness(0) invert(1) sepia(.24) saturate(1.4) hue-rotate(28deg);
+}

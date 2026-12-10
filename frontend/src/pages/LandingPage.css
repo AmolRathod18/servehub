@@ -108,9 +108,7 @@
   min-height: 47px;
   align-items: center;
   justify-content: center;
-  padding: 10px 13px;
-  border-radius: 9px;
-  background: var(--sh-white);
+  padding-block: 10px;
 }
 
 .sh-brand__plate img {
@@ -2325,8 +2323,7 @@
   .sh-brand__plate {
     width: 148px;
     min-height: 41px;
-    padding: 9px 11px;
-    border-radius: 7px;
+    padding-block: 9px;
   }
 
   .sh-brand__caption {

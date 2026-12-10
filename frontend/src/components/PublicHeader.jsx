@@ -45,7 +45,7 @@ export default function PublicHeader() {
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>
             <span className="sh-brand__plate">
-              <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
+              <img className="sh-brand-mark--on-dark" src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
             </span>
           </Link>
 

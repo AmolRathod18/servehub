@@ -52,7 +52,7 @@ export default function PortalLayout({ role }) {
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-100 bg-white px-5 py-6 transition-transform lg:translate-x-0 ${admin ? "portal-admin__sidebar" : "portal-provider__sidebar"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`mb-9 flex items-center justify-between${admin ? " portal-admin__brand-row" : " portal-provider__brand-row"}`}>
           <a href="/" className="flex items-center gap-3" aria-label="ServeHub home">
-            <span className={admin ? "portal-admin__logo-plate" : "portal-provider__logo-plate"}><img src="/brand/servehub-logo.png" alt="ServeHub" /></span>
+            <span className={admin ? "portal-admin__logo-plate" : "portal-provider__logo-plate"}><img className="sh-brand-mark--on-dark" src="/brand/servehub-logo.png" alt="ServeHub" /></span>
           </a>
           <button className={`lg:hidden${admin ? " portal-admin__close" : " portal-provider__close"}`} aria-label="Close menu" onClick={() => setOpen(false)}><X size={20} /></button>
         </div>
