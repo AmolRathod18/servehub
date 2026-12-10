@@ -665,3 +665,25 @@
     flex: 1 1 auto;
   }
 }
+
+.provider-bookings__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.provider-bookings__views a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  background: #fff;
+  color: #255d47;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.provider-bookings__views a[aria-current] { background: #235542; color: #fff; border-color: #235542; }
+.provider-bookings__views a:focus-visible { outline: 2px solid #357559; outline-offset: 3px; }

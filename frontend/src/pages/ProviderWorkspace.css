@@ -300,3 +300,18 @@
   .provider-workspace__progress-row { grid-template-columns: 1fr; }
   .provider-workspace .provider-dashboard__booking-status { max-width: 102px; }
 }
+.provider-workspace__pending-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  color: #694716;
+  background: #fff4db;
+  font-size: .85rem;
+  font-weight: 750;
+}
+.provider-workspace__pending-link:hover { background: #fbeac1; text-decoration: underline; }

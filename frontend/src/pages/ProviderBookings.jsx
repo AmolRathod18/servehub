@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, Check, Clock3, LoaderCircle, MapPin, Plus, RefreshCw, Save, UserRound, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 import "./ProviderBookings.css";
@@ -57,7 +57,15 @@ function getDisplayStatus(booking, now) {
 
 export default function ProviderBookings() {
   const [bookings, setBookings] = useState([]);
-  const [status, setStatus] = useState("All");
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const requestedStatus = params.get("status");
+  const status = statuses.find(({ value }) => value === requestedStatus)?.value || "All";
+  const showAvailability = location.hash === "#availability";
+  function setStatus(value) {
+    setPage(1);
+    setParams(value === "All" ? {} : { status: value });
+  }
   const [loading, setLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState("");
   const [page, setPage] = useState(1);
@@ -181,7 +189,12 @@ export default function ProviderBookings() {
       <Link to="/provider" className="provider-bookings__overview-link">Dashboard overview <ArrowRight size={16} /></Link>
     </header>
 
-    <form id="availability" className="provider-bookings__availability" onSubmit={saveAvailability}>
+    <nav className="provider-bookings__views" aria-label="Provider booking views">
+      <Link to={`/provider/bookings${location.search}`} aria-current={!showAvailability ? "page" : undefined}><CalendarDays size={16} aria-hidden="true" />Booking requests</Link>
+      <Link to={`/provider/bookings${location.search}#availability`} aria-current={showAvailability ? "page" : undefined}><Clock3 size={16} aria-hidden="true" />Weekly availability</Link>
+    </nav>
+
+    {showAvailability && <form id="availability" className="provider-bookings__availability" onSubmit={saveAvailability}>
       <div className="provider-bookings__section-heading">
         <div className="provider-bookings__section-icon"><CalendarDays size={18} /></div>
         <div><h2>Weekly availability</h2><p>Set the hours customers can request. Available starts follow a 30-minute grid.</p></div>
@@ -215,15 +228,15 @@ export default function ProviderBookings() {
         <p>Changes apply to new booking requests. Existing appointments stay unchanged.</p>
         <button type="submit" className="btn-primary" disabled={savingAvailability || availabilityLoading || Boolean(availabilityError)}>{savingAvailability ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}{savingAvailability ? "Saving…" : "Save availability"}</button>
       </div>
-    </form>
+    </form>}
 
-    <section className="provider-bookings__management">
+    {!showAvailability && <section className="provider-bookings__management">
       <header className="provider-bookings__management-heading">
         <div><p>Service management</p><h2>Booking requests</h2><span>Review customer details and take action on each request.</span></div>
         <strong>{pagination.total.toLocaleString()} <span>{pagination.total === 1 ? "booking" : "bookings"}</span></strong>
       </header>
       <nav className="provider-bookings__filters" aria-label="Filter bookings by status">
-        {statuses.map((item) => <button key={item.value} type="button" aria-pressed={status === item.value} onClick={() => { setPage(1); setStatus(item.value); }}>{item.label}</button>)}
+        {statuses.map((item) => <button key={item.value} type="button" aria-pressed={status === item.value} onClick={() => setStatus(item.value)}>{item.label}</button>)}
       </nav>
 
       {loading ? <div className="provider-bookings__loading"><LoaderCircle className="animate-spin" size={18} />Loading bookings…</div>
@@ -264,6 +277,6 @@ export default function ProviderBookings() {
             <div className="provider-bookings__pagination"><span>Page {page} of {Math.max(pagination.pages, 1)}</span><div><button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><button type="button" className="btn-secondary" disabled={page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>
           </div>
           : <div className="provider-bookings__empty"><CalendarDays size={22} /><p>{status === "All" ? "No bookings yet" : `No ${status.toLowerCase()} bookings`}</p><span>New booking activity will appear here.</span>{status !== "All" && <button type="button" className="btn-secondary" onClick={() => setStatus("All")}>Show all bookings</button>}</div>}
-    </section>
+    </section>}
   </main>;
 }
