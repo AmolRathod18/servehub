@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileCheck2, LayoutDashboard, LoaderCircle, MapPin, RefreshCw, Save, Send, ShieldCheck, Upload, UserRound } from "lucide-react";
 import toast from "react-hot-toast";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import PrivateFile from "../components/PrivateFile.jsx";
 import "./ProviderDashboard.css";
+import "./ProviderWorkspace.css";
 
 const bookingStatusClasses = {
   Pending: "pending",
@@ -25,6 +26,20 @@ const documentTypes = [
   { value: "identity", label: "Identity proof" },
   { value: "address", label: "Address proof" },
   { value: "certificate", label: "Relevant certificate" }
+];
+
+const sections = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "profile", label: "Personal information", icon: UserRound },
+    { id: "professional", label: "Professional details", icon: BadgeCheck },
+    { id: "documents", label: "Documents", icon: FileCheck2 },
+    { id: "review", label: "Review & submit", icon: Send }
+  ];
+
+const applicationSteps = [
+  { id: "profile", label: "Contact details and profile photo", fields: ["phone", "address", "city", "state", "country"], extras: [(p) => p.profilePhoto] },
+  { id: "professional", label: "Services, skills and service area", fields: ["description", "serviceLocation"], extras: [(p) => p.serviceCategories?.length, (p) => p.skills?.length] },
+  { id: "documents", label: "Identity proof", fields: [], extras: [(p) => p.documents?.some((document) => !document.documentType || document.documentType === "identity")] }
 ];
 
 function getDisplayBookingStatus(booking, now) {
@@ -46,15 +61,25 @@ function formatBookingStart(booking) {
 
 export default function ProviderDashboard() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const panelRef = useRef(null);
   const { user } = useAuth();
   const [provider, setProvider] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [categories, setCategories] = useState([]);
   const [listingBusy, setListingBusy] = useState(false);
-  const [activeSection, setActiveSection] = useState("overview");
+  const activeSection = sections.find(({ id }) => location.hash === `#${id}`)?.id || "overview";
+  function selectSection(id) {
+    if (activeSection !== id) navigate({ search: location.search, hash: `#${id}` }, { preventScrollReset: true });
+    else {
+      panelRef.current?.focus({ preventScroll: true });
+      panelRef.current?.scrollIntoView({ block: "start" });
+    }
+  }
   const [overview, setOverview] = useState({
     totalBookings: 0,
     pendingRequests: 0,
@@ -121,11 +146,14 @@ export default function ProviderDashboard() {
   }
 
   useEffect(() => {
-    api.get("/public/categories")
-      .then(({ data }) => setCategories(data.categories))
-      .catch((error) => toast.error(getErrorMessage(error)));
-    api.get(profilePath)
+    const controller = new AbortController();
+    const { signal } = controller;
+    api.get("/public/categories", { signal })
+      .then(({ data }) => { if (!signal.aborted) setCategories(data.categories); })
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+    api.get(profilePath, { signal })
       .then(({ data }) => {
+        if (signal.aborted) return;
         const current = data.provider;
         setProvider(current);
         setSkillText((current.skills || []).join(", "));
@@ -140,14 +168,18 @@ export default function ProviderDashboard() {
           workYears: current.workExperience?.[0]?.years ?? ""
         });
       })
-      .catch((error) => toast.error(getErrorMessage(error)))
-      .finally(() => setLoading(false));
-  }, [reset]);
+      .catch(() => { if (!signal.aborted) setProvider(null); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [reset, profileAttempt]);
   useEffect(() => { loadOverview(); }, []);
+  const profileAvailable = Boolean(provider);
   useEffect(() => {
-    if (location.hash === "#profile") setActiveSection("profile");
-    else if (location.hash === "#overview") setActiveSection("overview");
-  }, [location.hash]);
+    if (!loading && profileAvailable && location.hash) {
+      panelRef.current?.focus({ preventScroll: true });
+      panelRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [location.hash, loading, profileAvailable]);
 
   async function updatePublicListing(enabled) {
     setListingBusy(true);
@@ -162,14 +194,17 @@ export default function ProviderDashboard() {
     }
   }
 
-  const completion = useMemo(() => {
-    if (!provider) return 0;
-    const checks = [
-      provider.phone, provider.address, provider.country, provider.city, provider.state, provider.description, provider.serviceLocation,
-      provider.serviceCategories?.length, provider.skills?.length, provider.profilePhoto, provider.documents?.length
-    ];
-    return Math.round((checks.filter(Boolean).length / checks.length) * 100);
-  }, [provider]);
+  const checklist = useMemo(() => provider ? applicationSteps.map(({ id, label, fields, extras }) => ({
+    id,
+    label,
+    total: fields.length + extras.length,
+    complete: fields.filter((field) => String(provider[field] || "").trim()).length + extras.filter((check) => check(provider)).length
+  })) : [], [provider]);
+  const completedItems = checklist.reduce((sum, step) => sum + step.complete, 0);
+  const checklistTotal = checklist.reduce((sum, step) => sum + step.total, 0);
+  const completion = checklistTotal ? Math.round((completedItems / checklistTotal) * 100) : 0;
+  const nextSection = checklist.find((step) => step.complete !== step.total)?.id || "review";
+  const hasIdentityProof = Boolean(checklist.find((step) => step.id === "documents")?.complete);
 
   async function saveProfile(values, quiet = false) {
     const payload = {
@@ -187,7 +222,7 @@ export default function ProviderDashboard() {
     const { data } = await api.put(profilePath, payload);
     setProvider((current) => ({ ...current, ...data.provider }));
     if (!quiet) {
-      toast.success(provider.applicationStatus === "Pending" ? "Profile updates saved" : "Profile saved as draft");
+      toast.success(["Pending", "Approved"].includes(provider.applicationStatus) ? "Profile updates saved" : "Profile saved as draft");
     }
     return data.provider;
   }
@@ -231,33 +266,47 @@ export default function ProviderDashboard() {
   }
 
   if (loading) return <div className="provider-dashboard__loading"><LoaderCircle className="animate-spin" />Loading your profile…</div>;
-  if (!provider) return <div className="provider-dashboard__load-error">We couldn’t load your provider profile. Refresh to try again.</div>;
-
-  const nav = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "profile", label: "Personal information", icon: UserRound },
-    { id: "professional", label: "Professional details", icon: BadgeCheck },
-    { id: "documents", label: "Documents", icon: FileCheck2 },
-    { id: "review", label: "Review & submit", icon: Send }
-  ];
+  if (!provider) return <div className="provider-dashboard__load-error" role="alert">
+    <p>We couldn’t load your provider profile.</p>
+    <button className="btn-secondary mt-3" type="button" onClick={() => { setLoading(true); setProfileAttempt((n) => n + 1); }}><RefreshCw size={15} />Try again</button>
+  </div>;
 
   return (
     <div className="provider-dashboard">
-      <div className="provider-dashboard__heading mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div><p className="provider-dashboard__eyebrow text-sm font-semibold text-brand">Provider workspace</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Provider dashboard</h1><p className="mt-2 text-sm text-slate-500">Manage your services, bookings, and professional profile.</p></div>
-        <div className="provider-dashboard__status-card flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card"><span className="provider-dashboard__status-icon grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-brand"><ShieldCheck size={20} /></span><div><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Verification status</p><div className="mt-1"><StatusBadge status={provider.applicationStatus} /></div></div></div>
-      </div>
+      <header className="provider-workspace__header">
+        <div>
+          <p className="provider-workspace__eyebrow">Provider workspace</p>
+          <h1>Provider dashboard</h1>
+          <p>Manage your application, booking requests, and weekly availability.</p>
+        </div>
+        <Link to="/provider/bookings" className="provider-workspace__bookings"><CalendarDays size={17} aria-hidden="true" /> My bookings <ArrowRight size={16} aria-hidden="true" /></Link>
+      </header>
 
-      {provider.applicationStatus === "Rejected" && <div className="provider-dashboard__notice provider-dashboard__notice--rejected mb-5 flex gap-3 rounded-2xl border border-rose-100 bg-rose-50 p-4"><CircleAlert className="mt-0.5 shrink-0 text-rose-600" size={19} /><div><p className="font-bold text-rose-800">Updates requested</p><p className="mt-1 text-sm leading-6 text-rose-700">{provider.rejectionRemarks || "Please update your application and resubmit it for review."}</p></div></div>}
-      {provider.applicationStatus === "Pending" && <div className="provider-dashboard__notice provider-dashboard__notice--pending mb-5 flex gap-3 rounded-2xl border border-amber-100 bg-amber-50 p-4"><Clock3 className="mt-0.5 shrink-0 text-amber-700" size={19} /><div><p className="font-bold text-amber-900">Your application is under review</p><p className="mt-1 text-sm leading-6 text-amber-800">You can continue updating your profile until the review team makes a decision.</p></div></div>}
-      {provider.applicationStatus === "Approved" && <div className="provider-dashboard__notice provider-dashboard__notice--approved mb-5 flex gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><BadgeCheck className="mt-0.5 shrink-0 text-emerald-700" size={19} /><div><p className="font-bold text-emerald-900">You’re verified</p><p className="mt-1 text-sm text-emerald-800">You can continue updating your profile and service area. Saved changes appear on your public listing while your approval remains active.</p></div></div>}
+      <section className="provider-workspace__priority" aria-labelledby="provider-priority-title">
+        <div className="provider-workspace__priority-copy">
+          <div className="provider-workspace__priority-status"><ShieldCheck size={18} aria-hidden="true" /><span>Verification</span><StatusBadge status={provider.applicationStatus} /></div>
+          <h2 id="provider-priority-title">{provider.applicationStatus === "Approved" ? "Your application is approved" : provider.applicationStatus === "Pending" ? "Your application is under review" : provider.applicationStatus === "Rejected" ? "Updates requested" : "Get your profile ready for review"}</h2>
+          <p>{provider.applicationStatus === "Approved"
+            ? (provider.publicListingEnabled ? "Your profile is listed in the public directory." : "Your profile is hidden from the public directory until you turn on listing.")
+            : provider.applicationStatus === "Pending" ? "You can still edit your profile while our review team checks it."
+            : provider.applicationStatus === "Rejected" ? provider.rejectionRemarks || "Check your details and resubmit your application for review."
+            : "Add your details, choose the services you offer, and upload your identity proof."}</p>
+        </div>
+        {provider.applicationStatus === "Approved" ? (
+          <Link className="provider-workspace__next" to="/provider/bookings#availability">Manage availability <ArrowRight size={16} aria-hidden="true" /></Link>
+        ) : (
+          <button className="provider-workspace__next" type="button" onClick={() => selectSection(canSubmit ? nextSection : "review")}>
+            {provider.applicationStatus === "Pending" ? "View application" : nextSection === "review" ? "Review application" : "Continue application"} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
+      </section>
 
-      <div className="provider-dashboard__workspace grid items-start gap-5 lg:grid-cols-[230px_1fr]">
-        <nav className="provider-dashboard__tabs card flex gap-1 overflow-x-auto p-2 lg:sticky lg:top-24 lg:block lg:space-y-1" aria-label="Provider dashboard sections">
-          {nav.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setActiveSection(id)} aria-pressed={activeSection === id} className={`provider-dashboard__tab flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-3 text-left text-xs font-semibold transition lg:w-full lg:text-sm ${activeSection === id ? "provider-dashboard__tab--active bg-brand-light text-brand" : "text-slate-500 hover:bg-slate-50"}`}><Icon size={17} />{label}</button>)}
+      <div className="provider-dashboard__workspace grid items-start gap-5 lg:grid-cols-[190px_minmax(0,1fr)]">
+        <nav className="provider-dashboard__tabs card provider-workspace__tabs" aria-label="Provider dashboard sections">
+          {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => selectSection(id)} aria-pressed={activeSection === id} className={`provider-dashboard__tab flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-3 text-left text-xs font-semibold transition lg:w-full lg:text-sm ${activeSection === id ? "provider-dashboard__tab--active bg-brand-light text-brand" : "text-slate-500 hover:bg-slate-50"}`}><Icon size={17} aria-hidden="true" />{label}</button>)}
         </nav>
 
-        <section className="provider-dashboard__panel card">
+        <section className="provider-dashboard__panel provider-workspace__panel card" ref={panelRef} tabIndex={-1} aria-label={sections.find((item) => item.id === activeSection)?.label}>
           {activeSection === "overview" && <>
             <header className="provider-dashboard__panel-heading mb-5">
               <h2 className="text-lg font-extrabold">Overview</h2>
@@ -324,11 +373,20 @@ export default function ProviderDashboard() {
               <aside className="provider-dashboard__overview-side">
                 <section className="provider-dashboard__surface provider-dashboard__profile-progress">
                   <div className="provider-dashboard__surface-heading">
-                    <div><h3>Profile strength</h3><p>Keep your profile complete.</p></div>
+                    <div><h3>Application checklist</h3><p>See what’s saved and what’s missing.</p></div>
                     <strong>{completion}%</strong>
                   </div>
-                  <div className="provider-dashboard__progress-track"><span style={{ width: `${completion}%` }} /></div>
-                  <button type="button" className="provider-dashboard__text-action" onClick={() => setActiveSection("profile")}>Edit profile <ArrowRight size={15} /></button>
+                  <div className="provider-dashboard__progress-track" role="progressbar" aria-label="Application checklist completion" aria-valuenow={completion}><span style={{ width: `${completion}%` }} /></div>
+                  <p className="provider-workspace__check-summary">{completedItems} of {checklistTotal} saved requirements complete</p>
+                  <ul className="provider-workspace__checklist">
+                    {checklist.map((step) => <li key={step.id}>
+                      <button type="button" onClick={() => selectSection(step.id)}>
+                        {step.complete === step.total ? <CheckCircle2 size={15} aria-hidden="true" /> : <CircleAlert size={15} aria-hidden="true" />}
+                        <span>{step.label}<small>{step.complete === step.total ? "Complete" : `${step.total - step.complete} remaining`}</small></span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    </li>)}
+                  </ul>
                 </section>
 
                 <section className="provider-dashboard__surface">
@@ -350,7 +408,7 @@ export default function ProviderDashboard() {
                     <h3>Needs your attention</h3>
                     {overviewLoading ? <p>Checking pending requests…</p> : <>
                       {overviewError ? <p>Booking requests could not be loaded.</p> : overview.pendingRequests > 0 && <p>{overview.pendingRequests} booking request{overview.pendingRequests === 1 ? "" : "s"} waiting for your response.</p>}
-                      {canSubmit && <button type="button" className="provider-dashboard__text-action" onClick={() => setActiveSection("review")}>Complete your application <ArrowRight size={15} /></button>}
+                      {canSubmit && <button type="button" className="provider-dashboard__text-action" onClick={() => selectSection("review")}>Complete your application <ArrowRight size={15} /></button>}
                       {!overviewError && !overview.pendingRequests && !canSubmit && <p>You’re all caught up on booking requests.</p>}
                     </>}
                   </div>
@@ -365,7 +423,7 @@ export default function ProviderDashboard() {
           {activeSection === "profile" && <>
             <div className="provider-dashboard__panel-heading mb-6"><h2 className="text-lg font-extrabold">Personal information</h2><p className="mt-1 text-sm text-slate-500">Update your contact details, location, and professional information.</p></div>
             <form onSubmit={handleSubmit(onSave)} className="space-y-5">
-              {provider.applicationStatus === "Approved" && <div className="provider-dashboard__approved-edit-note"><ShieldCheck size={17} /><span>Your approved profile stays active when you save changes. Updated service areas and public details appear in the directory.</span></div>}
+              {provider.applicationStatus === "Approved" && <div className="provider-dashboard__approved-edit-note"><ShieldCheck size={17} /><span>Your approval stays active when you save changes. Public details only appear if you’ve turned on directory listing.</span></div>}
               <div className="provider-dashboard__photo-card">
                 <div className="provider-dashboard__photo-frame">
                   {provider.profilePhoto
@@ -424,16 +482,17 @@ export default function ProviderDashboard() {
           </>}
 
           {activeSection === "review" && <>
-            <div className="provider-dashboard__panel-heading mb-6"><h2 className="text-lg font-extrabold">Review & submit</h2><p className="mt-1 text-sm text-slate-500">Check your details before sending your application for verification.</p></div>
-            <div className="provider-dashboard__review-note mb-5 rounded-2xl border border-slate-100 bg-slate-50 p-4"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-brand" size={19} /><div><p className="text-sm font-bold">{provider.applicationStatus === "Pending" ? "Application under review" : "Ready for review?"}</p><p className="mt-1 text-xs leading-5 text-slate-500">{provider.applicationStatus === "Pending" ? "You can update your profile while the application is pending. The review team will see your latest saved details." : "After submission, you can continue editing your profile until an admin decision is made."}</p></div></div></div>
+            <div className="provider-dashboard__panel-heading mb-6"><h2 className="text-lg font-extrabold">Review & submit</h2><p className="mt-1 text-sm text-slate-500">See the details saved on your application.</p></div>
+            <div className="provider-dashboard__review-note mb-5 rounded-2xl border border-slate-100 bg-slate-50 p-4"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-brand" size={19} /><div><p className="text-sm font-bold">{provider.applicationStatus === "Pending" ? "Application under review" : provider.applicationStatus === "Approved" ? "Application approved" : "Before you submit"}</p><p className="mt-1 text-xs leading-5 text-slate-500">{provider.applicationStatus === "Pending" ? "You can update your profile while the application is pending. The review team will see your latest saved details." : provider.applicationStatus === "Approved" ? "There’s nothing to resubmit. Update your profile or directory visibility when needed." : "Check the requirements below before sending your application to the review team."}</p></div></div></div>
             <dl className="grid gap-3 sm:grid-cols-2">{[
               ["Contact", provider.phone && provider.city ? `${provider.phone} · ${provider.city}` : "Add phone and city"],
               ["Services", provider.serviceCategories?.length ? provider.serviceCategories.join(", ") : "Select service categories"],
               ["Skills", provider.skills?.length ? provider.skills.join(", ") : "Add your skills"],
-              ["Documents", `${provider.documents?.length || 0} identity document(s)`],
+              ["Documents", hasIdentityProof ? "Identity proof uploaded" : "Add an identity proof document"],
               ["Profile photo", provider.profilePhoto ? "Uploaded" : "Missing"],
               ["Location", provider.serviceLocation || "Add service area"]
             ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-100 bg-white p-3.5"><dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</dt><dd className="mt-1.5 text-sm font-semibold text-slate-700">{value}</dd></div>)}</dl>
+            {canSubmit && completion < 100 && <p className="provider-workspace__check-summary">Your saved checklist has {checklistTotal - completedItems} remaining. <button type="button" className="provider-dashboard__text-action" onClick={() => selectSection(nextSection)}>Go to the next section <ArrowRight size={15} aria-hidden="true" /></button></p>}
             {canSubmit && <form onSubmit={handleSubmit(submitApplication)} className="mt-6 border-t border-slate-100 pt-5"><button disabled={submitting} className="btn-primary">{submitting ? "Submitting…" : <><Send size={16} />Submit application</>}</button><p className="mt-2 text-xs text-slate-400">You can save a draft from the other sections at any time.</p></form>}
             {provider.applicationStatus === "Pending" && <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">Your application is already with our review team. You can continue saving profile updates while it is pending.</p>}
           </>}
