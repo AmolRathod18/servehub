@@ -59,11 +59,11 @@ export default function AdminProviderDetails() {
         <div><p className="text-sm font-semibold text-brand">Application review</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{user.name || "Provider profile"}</h1><p className="mt-1 text-sm text-slate-500">{user.email}</p></div>
         <StatusBadge status={provider.applicationStatus} />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_330px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
         <div className="space-y-5">
           <section className="card">
             <div className="mb-5 flex items-center gap-2"><BriefcaseBusiness className="text-brand" size={19} /><h2 className="font-extrabold">Personal profile</h2></div>
-            <div className="grid gap-5 sm:grid-cols-[110px_1fr]">
+            <div className="grid gap-5 sm:grid-cols-[110px_minmax(0,1fr)]">
               <div>{provider.profilePhoto ? <PrivateFile image url={`/admin/providers/${id}/files/${provider.profilePhoto.filename}`} name={`${user.name}'s profile photo`} /> : <div className="grid h-24 w-24 place-items-center rounded-2xl bg-slate-100 text-slate-300"><BadgeCheck size={30} /></div>}</div>
               <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                 <Info label="Full name" value={user.name} /><Info label="Email" value={user.email} />

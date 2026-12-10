@@ -110,14 +110,14 @@ export default function AdminBookings() {
       <Link className="font-semibold text-brand underline" to="/admin/bookings">Back to all bookings</Link>
     </div>}
 
-    {!bookingId && <form className="card mt-6 grid gap-3 md:grid-cols-5" onSubmit={applyFilters}>
-      <label className="form-label md:col-span-2">Search by booking ID, customer, or provider
+    {!bookingId && <form className="card mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" onSubmit={applyFilters}>
+      <label className="form-label sm:col-span-2">Search by booking ID, customer, or provider
         <span className="relative mt-1.5 block"><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} /><input className="form-input form-input--with-leading-icon" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} placeholder="Search bookings" /></span>
       </label>
       <label className="form-label">Status<select className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select></label>
       <label className="form-label">From date<input className="form-input" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label className="form-label">To date<input className="form-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <button className="btn-primary md:col-span-5 md:justify-self-start" type="submit"><Search size={16} />Apply filters</button>
+      <button className="btn-primary sm:col-span-full sm:justify-self-start" type="submit"><Search size={16} />Apply filters</button>
     </form>}
     {!bookingId && <div className="mt-5 flex items-center justify-between"><h2 className="font-bold text-ink">{pagination.total} bookings</h2><span className="text-xs text-slate-500">Page {page} of {Math.max(pagination.pages, 1)}</span></div>}
     {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading bookings…</div> : bookings.length ? <div className="mt-4 grid gap-4">

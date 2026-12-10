@@ -468,6 +468,7 @@
 }
 
 .admin-review__table-wrap {
+  position: relative;
   width: 100%;
   overflow-x: auto;
   border-top: 1px solid #edf2ef;
@@ -506,7 +507,10 @@
 }
 
 .admin-review__table td:first-child {
-  min-width: 190px;
+  min-width: 10rem;
+  max-width: 15rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .admin-review__table td:first-child strong,

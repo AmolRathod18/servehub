@@ -636,3 +636,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 639px) {
+  .sh-register__input { font-size: 1rem; }
+}

@@ -350,3 +350,54 @@
     display: none;
   }
 }
+
+/* Anchor to the workspace topbar, independent of the account name's width. */
+.portal-notifications__panel {
+  inset: calc(100% + 0.5rem) 1rem auto;
+  max-block-size: calc(100vh - 5rem);
+  max-block-size: calc(100dvh - 5rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-notifications__list {
+  max-block-size: 20rem;
+  min-block-size: 0;
+}
+
+@media (min-width: 640px) {
+  .portal-notifications__panel {
+    inset-inline: auto 1.5rem;
+    inline-size: 22.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .portal-provider__profile-dropdown {
+    max-block-size: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+
+  .portal-provider__profile-dropdown > a,
+  .portal-provider__profile-dropdown > button {
+    min-block-size: 44px;
+  }
+}
+
+.portal-sidebar > * { flex-shrink: 0; }
+.portal-provider__sidebar-tip { margin-top: auto; }
+.portal-provider__profile-name { min-inline-size: 0; }
+.portal-provider__profile-name strong {
+  max-inline-size: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-sidebar { transition: none; }
+}
+
+@media (max-width: 639px) {
+  .portal-provider__profile-trigger { min-block-size: 44px; }
+}

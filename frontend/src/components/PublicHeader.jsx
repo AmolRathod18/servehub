@@ -1,12 +1,37 @@
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function PublicHeader() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+  const toggleRef = useRef(null);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function dismissOutside(event) {
+      if (!headerRef.current?.contains(event.target)) setMenuOpen(false);
+    }
+    function dismissOnEscape(event) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+    const wideScreen = window.matchMedia("(min-width: 951px)");
+    function handleResize(event) { if (event.matches) setMenuOpen(false); }
+    wideScreen.addEventListener("change", handleResize);
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      wideScreen.removeEventListener("change", handleResize);
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [menuOpen]);
   const destination = user ? (user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider") : "/register";
 
   function closeMenu() {
@@ -14,7 +39,7 @@ export default function PublicHeader() {
   }
 
   return (
-    <header id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
+    <header ref={headerRef} id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
       <div className="sh-shell sh-header__inner">
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>
@@ -25,6 +50,7 @@ export default function PublicHeader() {
 
           <button
             type="button"
+            ref={toggleRef}
             className="sh-menu-toggle"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}

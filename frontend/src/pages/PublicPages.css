@@ -1622,3 +1622,19 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 639px) {
+  .sh-public-button { min-block-size: 44px; }
+  .sh-catalog-location-callout a { margin-inline-start: 0; white-space: normal; }
+  .sh-location__input input,
+  .sh-search__form input,
+  .sh-market-search__control input,
+  .sh-catalog-filters :is(input, select) { font-size: 1rem; }
+  .sh-catalog-pagination button,
+  .sh-location__trigger,
+  .sh-search__form { min-block-size: 44px; }
+}
+
+.sh-profile-hero__copy { min-inline-size: 0; }
+.sh-profile-hero__copy > p > svg,
+.sh-catalog-filters label > svg { flex-shrink: 0; }

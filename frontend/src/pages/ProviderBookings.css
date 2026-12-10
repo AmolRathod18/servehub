@@ -665,3 +665,19 @@
     flex: 1 1 auto;
   }
 }
+
+@media (max-width: 399px) {
+  /* Two native time controls need their full reading width on compact phones. */
+  .provider-bookings__interval {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: end;
+  }
+
+  .provider-bookings__interval label { grid-column: 1; }
+  .provider-bookings__interval > span { display: none; }
+  .provider-bookings__interval > button {
+    grid-column: 2;
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}

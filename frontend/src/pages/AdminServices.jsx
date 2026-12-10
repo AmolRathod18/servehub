@@ -51,7 +51,7 @@ export default function AdminServices() {
       {services.map((service) => {
         const values = edits[service._id];
         const categoryActive = service.category?.active && service.category?.isPublic;
-        return <article key={service._id} className="card flex flex-col gap-4 sm:flex-row sm:items-center">
+        return <article key={service._id} className="card flex flex-col gap-4 md:flex-row md:items-center">
           <div className="min-w-0 flex-1">
             <h2 className="font-bold text-ink">{service.title}</h2>
             <p className="mt-1 text-xs text-slate-500">{service.category?.name || "Category unavailable"} · {service.active ? "Active" : "Inactive"}{!categoryActive ? " · Category not public" : ""}</p>
@@ -61,7 +61,7 @@ export default function AdminServices() {
             <input type="checkbox" className="h-4 w-4 accent-brand" checked={values.bookable} disabled={!values.bookable && (!service.active || !categoryActive)} onChange={(event) => update(service._id, "bookable", event.target.checked)} />
             Bookable
           </label>
-          <label className="form-label sm:w-44">Duration
+          <label className="form-label md:w-40 md:shrink-0">Duration
             <select className="form-input" value={values.bookingDurationMinutes} onChange={(event) => update(service._id, "bookingDurationMinutes", Number(event.target.value))}>
               {[30, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480].map((minutes) => <option value={minutes} key={minutes}>{minutes} minutes</option>)}
             </select>

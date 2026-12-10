@@ -1172,3 +1172,7 @@
     padding: 16px;
   }
 }
+
+@media (max-width: 639px) {
+  .provider-dashboard .provider-dashboard__tab { min-block-size: 44px; white-space: normal; }
+}
