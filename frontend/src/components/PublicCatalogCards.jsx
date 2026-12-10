@@ -35,7 +35,7 @@ export function ServiceCard({ service }) {
   );
 }
 
-export function ProviderCard({ provider }) {
+export function ProviderCard({ provider, showServiceArea = false }) {
   const place = [provider.city, provider.state].filter(Boolean).join(", ");
   return (
     <article className="sh-professional-card">
@@ -47,6 +47,8 @@ export function ProviderCard({ provider }) {
       <div className="sh-professional-card__body">
         <div className="sh-professional-card__name"><h3><Link to={`/professionals/${provider.id}`}>{provider.name}</Link></h3><BadgeCheck size={17} aria-label="Approved profile" />{provider.isFeatured && <span className="sh-professional-card__featured">Featured</span>}</div>
         <p className="sh-professional-card__location"><MapPin size={14} />{place || provider.serviceLocation || "Location not listed"}</p>
+        {showServiceArea && place && provider.serviceLocation && provider.serviceLocation.toLowerCase() !== place.toLowerCase() &&
+          <p className="sh-professional-card__experience">Service area: {provider.serviceLocation}</p>}
         <div className="sh-professional-card__tags">{provider.serviceCategories.slice(0, 2).map((category) => <span key={category}>{category}</span>)}</div>
         <p className="sh-professional-card__experience">{provider.experience} {provider.experience === 1 ? "year" : "years"} of experience</p>
       </div>

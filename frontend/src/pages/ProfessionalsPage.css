@@ -87,3 +87,16 @@
   .sh-pro-directory__fields { grid-template-columns: minmax(0, 1fr); }
 }
 
+
+.sh-pro-directory__location { position: relative; min-width: 0; }
+.sh-pro-directory__location-results {
+  position: absolute; z-index: 12; inset: calc(100% + 5px) 0 auto;
+  display: grid; gap: 3px; max-height: 245px; overflow: auto;
+  padding: 5px; border: 1px solid #d9e6dd; border-radius: 10px; background: #fff;
+  box-shadow: 0 10px 25px #233d2d24;
+}
+.sh-pro-directory__location-results > :is(button,p) { padding: 8px; color: #23483b; font-size: .79rem; text-align: left; overflow-wrap: anywhere; }
+.sh-pro-directory__location-results button { display: flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 6px; }
+.sh-pro-directory__location-results button:hover { background: #eaf4e9; }
+.sh-pro-directory__location-results svg { flex: none; }
+.sh-pro-directory__location-results .sh-pro-directory__typed { font-weight: 750; }
