@@ -57,10 +57,10 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/customer" element={<RegisterPage accountType="customer" />} />
       </Route>
-      <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<LoginPage />} />
       <Route element={<RouteGuard role="customer" />}>
         <Route element={<PortalLayout role="customer" />}>
