@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
@@ -6,7 +5,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../services/api.js";
 import { getAuthDestination } from "../services/authNavigation.js";
-import GoogleSignInButton from "../components/GoogleSignInButton.jsx";
+import GoogleSignInButton, { isGoogleSignInConfigured } from "../components/GoogleSignInButton.jsx";
 import AuthPageFrame from "../layouts/AuthPageFrame.jsx";
 import AuthPasswordField from "../components/AuthPasswordField.jsx";
 
@@ -45,15 +44,18 @@ export default function RegisterPage({ accountType = "provider" }) {
 
   return (
     <AuthPageFrame
+      wide
       label="Join ServeHub"
-      title={isCustomer ? "Create a customer account" : "Register as a provider"}
-      description={isCustomer ? "Find verified professionals and manage your service bookings." : "Set up your account, then create your professional profile for review."}
-      highlights={isCustomer ? ["Book services from verified professionals", "Track requests and get booking updates"] : ["Build a profile around your services", "Submit your verification documents privately"]}
+      title="Create your account"
+      description={isCustomer ? "Find professionals and manage your bookings." : "Create a professional profile and submit it for review."}
     >
-      <h2>Set up your account</h2>
-      <form noValidate onSubmit={handleSubmit(submit)} className="sh-auth__form">
+      <nav aria-label="Account type" className="sh-auth__roles">
+        <Link to="/register/customer" state={location.state} aria-current={isCustomer ? "page" : undefined}>Customer</Link>
+        <Link to="/register" state={location.state} aria-current={!isCustomer ? "page" : undefined}>Provider</Link>
+      </nav>
+      <form noValidate onSubmit={handleSubmit(submit)} className="sh-auth__form sh-auth__form--register">
         {submitError && <p className="sh-auth__error sh-auth__error--server" role="alert">{submitError}</p>}
-        <label className="sh-auth__field">
+        <label className="sh-auth__field sh-auth__field--full">
           <span>Full name</span>
           <input
             className="sh-auth__input"
@@ -108,14 +110,14 @@ export default function RegisterPage({ accountType = "provider" }) {
 
         <button type="submit" disabled={busy || googleBusy} className="sh-auth__submit">
           {busy ? "Creating account…" : isCustomer ? "Create customer account" : "Create provider account"}
-          {!busy && <ArrowUpRight size={17} />}
         </button>
       </form>
 
+      {isGoogleSignInConfigured && <>
       <div className="sh-google-divider" role="separator" aria-label="Or continue with Google"><span>OR</span></div>
       <GoogleSignInButton onCredential={submitGoogleCredential} disabled={busy || googleBusy} />
+      </>}
       <div className="sh-auth__links">
-        <p>{isCustomer ? "Want to offer services?" : "Looking to book a service?"} <Link to={isCustomer ? "/register" : "/register/customer"} state={location.state}>{isCustomer ? "Register as a provider" : "Create a customer account"}</Link></p>
         <p>Already have an account? <Link to="/login" state={location.state}>Sign in</Link>.</p>
       </div>
     </AuthPageFrame>

@@ -1,52 +1,65 @@
-/* Mirrors the public site's dark green and lime palette, with a shared account layout. */
+/* Shared account card for sign-in and registration. */
 .sh-auth {
-  padding-block: clamp(28px, 5vw, 76px);
-  background: #f3f7f3;
+  padding-block: clamp(28px, 5vw, 72px);
+  background: #f4f7f4;
   color: #18352e;
 }
 .sh-auth--standalone { min-height: 100vh; }
-.sh-auth__shell { max-width: 1056px; }
-.sh-auth__brand { display: inline-block; margin-bottom: 24px; }
-.sh-auth__brand img { display: block; width: min(160px, 100%); height: auto; }
+.sh-auth__shell { max-width: 500px; }
+.sh-auth__shell--wide { max-width: 660px; }
+.sh-auth__brand { display: inline-block; margin-bottom: 20px; }
+.sh-auth__brand img { display: block; width: min(152px, 100%); height: auto; }
 .sh-auth__panel {
-  display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
-  overflow: hidden;
-  border: 1px solid #dde9df;
-  border-radius: 24px;
+  border: 1px solid #d9e5dd;
+  border-top: 3px solid #347352;
+  border-radius: 18px;
+  padding: clamp(20px, 4.8vw, 42px);
   background: #fff;
-  box-shadow: 0 14px 36px #153c3012;
+  box-shadow: 0 12px 36px #153c300d;
 }
-.sh-auth__intro {
-  padding: clamp(30px, 5vw, 64px);
-  background: radial-gradient(ellipse at 0% 100%, #124b42 0%, transparent 70%), #062f33;
-  color: #f8fbf8;
-  overflow-wrap: anywhere;
-}
+.sh-auth__intro { margin-bottom: 24px; overflow-wrap: anywhere; }
 .sh-auth__eyebrow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: #c4f27d;
-  font-size: .78rem;
+  gap: 7px;
+  color: #286647;
+  font-size: .75rem;
   font-weight: 750;
-  letter-spacing: .1em;
+  letter-spacing: .09em;
   text-transform: uppercase;
 }
 .sh-auth h1 {
-  margin: 16px 0 12px;
+  margin: 8px 0 6px;
   font-family: "Space Grotesk", system-ui, sans-serif;
-  font-size: clamp(2rem, 4.6vw, 3.6rem);
+  font-size: clamp(1.8rem, 4vw, 2.42rem);
   font-weight: 750;
-  line-height: 1.04;
-  letter-spacing: -.045em;
+  line-height: 1.11;
+  letter-spacing: -.04em;
 }
-.sh-auth__intro > p:last-of-type { margin: 0; color: #d7e8df; line-height: 1.65; }
-.sh-auth__highlights { display: grid; gap: 12px; margin-top: 26px; padding: 0; font-size: .875rem; }
-.sh-auth__highlights li { display: flex; align-items: flex-start; gap: 9px; }
-.sh-auth__highlights svg { flex: 0 0 auto; margin-top: 2px; color: #c4f27d; }
-.sh-auth__content { min-width: 0; padding: clamp(24px, 4.4vw, 54px); }
-.sh-auth__content h2 { margin: 0 0 16px; font-size: clamp(1.25rem, 1.8vw, 1.48rem); font-weight: 750; }
+.sh-auth__intro > p:last-of-type { margin: 0; color: #4a6559; line-height: 1.55; }
+.sh-auth__content { min-width: 0; }
+.sh-auth__roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid #dce7e0;
+  border-radius: 10px;
+  background: #f2f6f3;
+}
+.sh-auth__roles a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #3b5a4d;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.sh-auth__roles a[aria-current="page"] { border-color: #cadfd0; background: #fff; color: #1f5139; }
+.sh-auth__roles a:hover { color: #1f5139; text-decoration: underline; }
 .sh-auth__form, .sh-auth__field { display: grid; gap: 12px; min-width: 0; }
 .sh-auth__field { gap: 6px; font-size: .875rem; font-weight: 650; }
 .sh-auth__input {
@@ -57,7 +70,7 @@
   padding: 10px 13px;
   border: 1px solid #b9cec2;
   border-radius: 10px;
-  background: #f7faf8;
+  background: #fff;
   color: #18352e;
   font-size: 1rem;
   font-weight: 400;
@@ -96,11 +109,11 @@
   padding: 10px 14px;
   border: 0;
   border-radius: 10px;
-  background: #c4f27d;
-  color: #17392c;
+  background: #164b35;
+  color: #fff;
   font-weight: 750;
 }
-.sh-auth__submit:hover:not(:disabled) { background: #b4e76a; }
+.sh-auth__submit:hover:not(:disabled) { background: #103c2a; }
 .sh-auth__submit:disabled { opacity: .65; cursor: not-allowed; }
 .sh-auth__google-role {
   margin: 0 0 12px;
@@ -117,9 +130,11 @@
 .sh-auth__links { display: grid; gap: 9px; margin-top: 22px; font-size: .875rem; line-height: 1.5; }
 .sh-auth__links a { color: #245d46; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .sh-auth .sh-google-signin__status { color: #49655a; }
-@media (max-width: 740px) {
-  .sh-auth__panel { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  .sh-auth__intro { padding: 24px; }
-  .sh-auth h1 { margin-block: 10px 8px; }
-  .sh-auth__highlights { display: none; }
+@media (min-width: 620px) {
+  .sh-auth__form--register { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-auth__form--register > :is(.sh-auth__field--full, .sh-auth__submit, .sh-auth__error--server) { grid-column: 1 / -1; }
+  .sh-auth__form--register > .sh-auth__field { align-content: start; }
+}
+@media (max-width: 359px) {
+  .sh-auth__panel { padding-inline: 14px; }
 }

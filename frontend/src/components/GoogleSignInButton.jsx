@@ -3,6 +3,7 @@ import "./GoogleSignInButton.css";
 
 const GOOGLE_IDENTITY_SCRIPT = "https://accounts.google.com/gsi/client";
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+export const isGoogleSignInConfigured = Boolean(googleClientId);
 let googleScriptPromise;
 
 function loadGoogleIdentityServices() {
