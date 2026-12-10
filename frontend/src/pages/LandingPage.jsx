@@ -21,7 +21,8 @@ import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
 import api, { getErrorMessage } from "../services/api.js";
 import ServiceSearch from "../components/ServiceSearch.jsx";
-import { CategoryCard, EmptyCatalog, ProviderCard, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import { EmptyCatalog, ProviderCard, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import HomeCategoryShowcase from "../components/HomeCategoryShowcase.jsx";
 import "./LandingPage.css";
 
 const steps = [
@@ -237,6 +238,7 @@ export default function LandingPage() {
   const [featuredProviders, setFeaturedProviders] = useState([]);
   const [recentProviders, setRecentProviders] = useState([]);
   const [catalogError, setCatalogError] = useState("");
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const destination = user
     ? user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider"
     : "/register";
@@ -255,7 +257,8 @@ export default function LandingPage() {
         if (signal.aborted) return;
         setCatalogError(getErrorMessage(error));
         toast.error(getErrorMessage(error));
-      });
+      })
+      .finally(() => { if (!signal.aborted) setCategoriesLoading(false); });
     api.get("/public/services", { params: { sort: "featured", limit: 6 }, signal })
       .then(({ data }) => { if (!signal.aborted) setCatalogServices(data.services); })
       .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
@@ -319,26 +322,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="services" className="sh-services sh-section" aria-labelledby="services-title">
-          <div className="sh-shell">
-            <div className="sh-section-heading sh-section-heading--split">
-              <Reveal>
-                <p className="sh-eyebrow">Bring your skills into focus</p>
-                <h2 id="services-title">One Platform.<br /><span>Many Skills.</span></h2>
-              </Reveal>
-              <Reveal className="sh-section-heading__aside" delay={100}>
-                <p>Whatever your craft, create a profile that brings your services, experience and ambition together.</p>
-                <span>Choose your categories in your provider profile <ArrowDown size={15} /></span>
-                <Link className="sh-inline-link" to="/categories">Explore all categories <ArrowRight size={16} /></Link>
-              </Reveal>
-            </div>
-
-            {categories.length
-              ? <div className="sh-discovery__grid">{categories.map((category) => <CategoryCard key={category.slug} category={category} compact />)}</div>
-              : <EmptyCatalog title={catalogError ? "Categories couldn't be loaded" : "No service categories published yet"}>{catalogError || "Browse the service catalog while new categories are being prepared."}</EmptyCatalog>}
-            <p className="sh-services__note"><ShieldCheck size={16} /> Applications are submitted for review by the ServeHub admin team.</p>
-          </div>
-        </section>
+        <HomeCategoryShowcase categories={categories} loading={categoriesLoading} error={catalogError} />
 
         <section className="sh-public-section sh-public-section--muted" aria-labelledby="featured-services-title">
           <div className="sh-shell">
