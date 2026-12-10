@@ -90,7 +90,7 @@ Set these Render environment variables:
 
 Render supplies `PORT`; the server listens on that value and falls back to `5000` for local development. Google sign-in uses the ID-token popup flow, so `GOOGLE_CLIENT_SECRET` and a backend callback URL are not required. Startup failures include the original error for Render logs; Google configuration remains optional at startup.
 
-Uploads currently use the local filesystem. Render's default filesystem is ephemeral, so attach a persistent disk mounted at `/var/data` and set `UPLOAD_DIR=/var/data/uploads` to retain uploaded images and documents across deploys. The MongoDB records store filenames and metadata, not image bytes. Existing files are not restored by this code: copy them from a still-available source before moving to the disk, or migrate/re-upload them from backups. If files are already missing from Render, they cannot be recovered from MongoDB alone. The public photo route remains limited to approved, publicly listed providers; verification documents continue to use authenticated routes.
+Disk-only uploads are lost when a free Render service restarts. Set `UPLOAD_STORAGE=mongo` to keep new uploads in the existing MongoDB database. Follow the [durable uploads and recovery guide](docs/durable-uploads.md) before redeploying. Existing disk files are not migrated automatically. The public photo route remains limited to approved, opted-in providers; verification documents use authenticated routes.
 
 ### Vercel frontend
 

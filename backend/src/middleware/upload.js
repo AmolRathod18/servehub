@@ -8,6 +8,9 @@ const defaultUploadDirectory = fileURLToPath(new URL("../../uploads", import.met
 const uploadDirectory = path.resolve(process.env.UPLOAD_DIR || defaultUploadDirectory);
 fs.mkdirSync(uploadDirectory, { recursive: true });
 
+// Each durable blob fits comfortably within MongoDB's 16 MiB BSON document limit.
+const configuredMaxMb = Number(process.env.MAX_FILE_SIZE_MB);
+const maxUploadBytes = Math.floor(Math.min(configuredMaxMb > 0 ? configuredMaxMb : 5, 10) * 1024 * 1024);
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 
 const storage = multer.diskStorage({
@@ -20,7 +23,7 @@ const storage = multer.diskStorage({
 
 export const upload = multer({
   storage,
-  limits: { fileSize: (Number(process.env.MAX_FILE_SIZE_MB) || 5) * 1024 * 1024, files: 5 },
+  limits: { fileSize: maxUploadBytes, files: 5 },
   fileFilter: (_req, file, callback) => {
     if (!allowedTypes.has(file.mimetype)) {
       return callback(new Error("Only JPEG, PNG, WebP, and PDF files are allowed"));
@@ -29,4 +32,4 @@ export const upload = multer({
   }
 });
 
-export { uploadDirectory };
+export { maxUploadBytes, uploadDirectory };

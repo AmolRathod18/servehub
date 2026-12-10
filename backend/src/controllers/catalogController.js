@@ -1,11 +1,10 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import mongoose from "mongoose";
 import Provider from "../models/Provider.js";
 import ServiceCategory from "../models/ServiceCategory.js";
 import ServiceCatalogItem from "../models/ServiceCatalogItem.js";
 import User from "../models/User.js";
-import { uploadDirectory } from "../middleware/upload.js";
+import { durableUploadsEnabled, getDurableUpload, legacyUploadPath } from "../services/uploadStorage.js";
 import {
   buildPublicProviderLocationFilter,
   parseCatalogPagination,
@@ -220,8 +219,14 @@ export async function getPublicProviderPhoto(req, res, next) {
       return res.status(404).json({ message: "Photo not found" });
     }
 
-    const photoPath = path.join(uploadDirectory, path.basename(provider.profilePhoto.filename));
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    const content = durableUploadsEnabled() ? await getDurableUpload(provider._id, provider.profilePhoto, "photo") : null;
+    if (content) {
+      res.type(provider.profilePhoto.mimetype);
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.send(content);
+    }
+    const photoPath = legacyUploadPath(provider.profilePhoto.filename);
     try {
       await fs.access(photoPath);
     } catch (error) {

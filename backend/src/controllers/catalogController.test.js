@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import app from "../app.js";
 import Provider from "../models/Provider.js";
+import StoredUpload from "../models/StoredUpload.js";
 import { uploadDirectory } from "../middleware/upload.js";
 
 const providerId = "507f1f77bcf86cd799439011";
@@ -80,4 +81,39 @@ test("provider verification documents remain behind authentication", async (t) =
   const response = await fetch(`${baseUrl}/api/providers/files/private-document.pdf`);
 
   assert.equal(response.status, 401);
+});
+
+test("durable public photo lookup is scoped to the current provider and photo kind", async (t) => {
+  const previousMode = process.env.UPLOAD_STORAGE;
+  const findOne = StoredUpload.findOne;
+  t.after(() => {
+    if (previousMode === undefined) delete process.env.UPLOAD_STORAGE;
+    else process.env.UPLOAD_STORAGE = previousMode;
+    StoredUpload.findOne = findOne;
+  });
+  process.env.UPLOAD_STORAGE = "mongo";
+  const filename = `durable-fixture-${randomUUID()}.jpg`;
+  const mimetype = "image/jpeg";
+  const content = Buffer.from("fixture photo bytes");
+  stubPublicProviderPhoto(t, { filename, mimetype, size: content.length });
+  // Mongoose includes _id in the real selected provider record.
+  const findProvider = Provider.findOne;
+  Provider.findOne = (filter) => ({
+    select: async (fields) => ({ ...await findProvider(filter).select(fields), _id: providerId })
+  });
+  StoredUpload.findOne = (filter) => ({
+    select: async (fields) => {
+      assert.deepEqual(filter, { _id: filename, providerId, kind: "photo", mimetype });
+      assert.equal(fields, "+content");
+      return { content };
+    }
+  });
+
+  const baseUrl = await createServer(t);
+  const response = await fetch(`${baseUrl}/api/public/providers/${providerId}/photo`, {
+    headers: { Origin: frontendOrigin }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cross-origin-resource-policy"), "cross-origin");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), content);
 });

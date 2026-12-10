@@ -1,6 +1,8 @@
 import "./config/env.js";
 import app from "./app.js";
 import { connectDatabase } from "./config/db.js";
+import StoredUpload from "./models/StoredUpload.js";
+import { durableUploadsEnabled } from "./services/uploadStorage.js";
 import { ensureDefaultCatalog } from "./services/catalogService.js";
 import { startCompletionConfirmationWorker } from "./services/completionConfirmationWorker.js";
 
@@ -11,6 +13,7 @@ try {
     throw new Error("JWT_SECRET must be configured with at least 32 characters");
   }
   await connectDatabase();
+  if (durableUploadsEnabled()) await StoredUpload.init();
   await ensureDefaultCatalog();
   startCompletionConfirmationWorker();
   app.listen(port, () => console.log(`ServeHub API listening on port ${port}`));
