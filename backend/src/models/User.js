@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true
     },
+    emailVerifiedAt: { type: Date, select: false },
     googleId: { type: String, trim: true, unique: true, sparse: true, select: false },
     phone: { type: String, trim: true, default: "", maxlength: 30 },
     passwordHash: { type: String, required: true, select: false },

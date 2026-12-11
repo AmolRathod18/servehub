@@ -1,4 +1,6 @@
 import "./config/env.js";
+import EmailNotification from "./models/EmailNotification.js";
+import { notificationEmailConfig, startEmailNotificationWorker } from "./services/emailNotifications.js";
 import app from "./app.js";
 import { connectDatabase } from "./config/db.js";
 import StoredUpload from "./models/StoredUpload.js";
@@ -15,7 +17,9 @@ try {
   await connectDatabase();
   if (durableUploadsEnabled()) await StoredUpload.init();
   await ensureDefaultCatalog();
+  if (notificationEmailConfig()) await EmailNotification.init();
   startCompletionConfirmationWorker();
+  startEmailNotificationWorker();
   app.listen(port, () => console.log(`ServeHub API listening on port ${port}`));
 } catch (error) {
   console.error("ServeHub API startup failed:", error);

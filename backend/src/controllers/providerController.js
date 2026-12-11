@@ -1,3 +1,6 @@
+import { notificationEmailConfig, queueApplicationEmail } from "../services/emailNotifications.js";
+import { withTransaction } from "../services/bookingService.js";
+
 import fs from "node:fs/promises";
 import mongoose from "mongoose";
 import Provider, { DOCUMENT_TYPES } from "../models/Provider.js";
@@ -162,19 +165,24 @@ export async function getPrivateFile(req, res, next) {
 
 export async function submitApplication(req, res, next) {
   try {
-    const provider = await findMine(req.user.id);
-    if (!canSubmitApplication(provider.applicationStatus)) {
-      return res.status(409).json({ message: "This application cannot be submitted in its current status" });
-    }
-    const issues = getSubmissionIssues(provider);
-    if (issues.length) return res.status(400).json({ message: "Complete your profile before submitting", errors: issues });
-    provider.applicationStatus = "Pending";
-    provider.rejectionRemarks = "";
-    provider.reviewedAt = null;
-    provider.reviewedBy = null;
-    provider.submittedAt = new Date();
-    await provider.save();
-    res.json({ provider });
+    const update = async (session) => {
+      const provider = await findMine(req.user.id, session);
+      if (!canSubmitApplication(provider.applicationStatus)) {
+        return { status: 409, body: { message: "This application cannot be submitted in its current status" } };
+      }
+      const issues = getSubmissionIssues(provider);
+      if (issues.length) return { status: 400, body: { message: "Complete your profile before submitting", errors: issues } };
+      provider.applicationStatus = "Pending";
+      provider.rejectionRemarks = "";
+      provider.reviewedAt = null;
+      provider.reviewedBy = null;
+      provider.submittedAt = new Date();
+      await provider.save({ session });
+      if (session) await queueApplicationEmail({ provider, type: "application_submitted", session });
+      return { status: 200, body: { provider } };
+    };
+    const { status, body } = notificationEmailConfig() ? await withTransaction(update) : await update();
+    res.status(status).json(body);
   } catch (error) {
     next(error);
   }

@@ -1,3 +1,6 @@
+import { notificationEmailConfig, queueApplicationEmail } from "../services/emailNotifications.js";
+import { withTransaction } from "../services/bookingService.js";
+
 import Provider from "../models/Provider.js";
 import Booking from "../models/Booking.js";
 import ServiceCategory from "../models/ServiceCategory.js";
@@ -87,18 +90,23 @@ export async function getProvider(req, res, next) {
 
 export async function approveProvider(req, res, next) {
   try {
-    const provider = await Provider.findById(req.params.id);
-    if (!provider) return res.status(404).json({ message: "Provider not found" });
-    if (provider.applicationStatus !== "Pending") return res.status(409).json({ message: "Only pending applications can be approved" });
-    const issues = getSubmissionIssues(provider);
-    if (issues.length) return res.status(400).json({ message: "Application is incomplete", errors: issues });
-    provider.applicationStatus = "Approved";
-    provider.rejectionRemarks = "";
-    provider.reviewedAt = new Date();
-    provider.reviewedBy = req.user.id;
-    provider.reviewHistory.push({ action: "Approved", remarks: "", reviewedAt: provider.reviewedAt, reviewedBy: req.user.id });
-    await provider.save();
-    res.json({ provider });
+    const update = async (session) => {
+      const provider = await Provider.findById(req.params.id).session(session || null);
+      if (!provider) return { status: 404, body: { message: "Provider not found" } };
+      if (provider.applicationStatus !== "Pending") return { status: 409, body: { message: "Only pending applications can be approved" } };
+      const issues = getSubmissionIssues(provider);
+      if (issues.length) return { status: 400, body: { message: "Application is incomplete", errors: issues } };
+      provider.applicationStatus = "Approved";
+      provider.rejectionRemarks = "";
+      provider.reviewedAt = new Date();
+      provider.reviewedBy = req.user.id;
+      provider.reviewHistory.push({ action: "Approved", remarks: "", reviewedAt: provider.reviewedAt, reviewedBy: req.user.id });
+      await provider.save({ session });
+      if (session) await queueApplicationEmail({ provider, type: "application_approved", session });
+      return { status: 200, body: { provider } };
+    };
+    const { status, body } = notificationEmailConfig() ? await withTransaction(update) : await update();
+    res.status(status).json(body);
   } catch (error) {
     next(error);
   }
@@ -106,21 +114,26 @@ export async function approveProvider(req, res, next) {
 
 export async function rejectProvider(req, res, next) {
   try {
-    const provider = await Provider.findById(req.params.id);
-    if (!provider) return res.status(404).json({ message: "Provider not found" });
-    if (provider.applicationStatus !== "Pending") return res.status(409).json({ message: "Only pending applications can be rejected" });
-    provider.applicationStatus = "Rejected";
-    provider.rejectionRemarks = req.body.remarks.trim();
-    provider.reviewedAt = new Date();
-    provider.reviewedBy = req.user.id;
-    provider.reviewHistory.push({
-      action: "Rejected",
-      remarks: provider.rejectionRemarks,
-      reviewedAt: provider.reviewedAt,
-      reviewedBy: req.user.id
-    });
-    await provider.save();
-    res.json({ provider });
+    const update = async (session) => {
+      const provider = await Provider.findById(req.params.id).session(session || null);
+      if (!provider) return { status: 404, body: { message: "Provider not found" } };
+      if (provider.applicationStatus !== "Pending") return { status: 409, body: { message: "Only pending applications can be rejected" } };
+      provider.applicationStatus = "Rejected";
+      provider.rejectionRemarks = req.body.remarks.trim();
+      provider.reviewedAt = new Date();
+      provider.reviewedBy = req.user.id;
+      provider.reviewHistory.push({
+        action: "Rejected",
+        remarks: provider.rejectionRemarks,
+        reviewedAt: provider.reviewedAt,
+        reviewedBy: req.user.id
+      });
+      await provider.save({ session });
+      if (session) await queueApplicationEmail({ provider, type: "application_rejected", session });
+      return { status: 200, body: { provider } };
+    };
+    const { status, body } = notificationEmailConfig() ? await withTransaction(update) : await update();
+    res.status(status).json(body);
   } catch (error) {
     next(error);
   }

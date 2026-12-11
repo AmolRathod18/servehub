@@ -96,7 +96,7 @@ export function createPasswordResetService({
 
     const passwordHash = await hashPassword(password);
     const result = await UserModel.updateOne({ _id: user._id, ...criteria() }, {
-      $set: { passwordHash },
+      $set: { passwordHash, emailVerifiedAt: new Date(clock()) },
       $inc: { authVersion: 1 },
       $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1, passwordResetRequestedAt: 1 }
     });

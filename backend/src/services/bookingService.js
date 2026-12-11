@@ -1,3 +1,4 @@
+import { queueEmailNotification } from "./emailNotifications.js";
 import mongoose from "mongoose";
 import Booking from "../models/Booking.js";
 import BookingSlot from "../models/BookingSlot.js";
@@ -131,6 +132,8 @@ export async function addNotifications({ booking, recipients, type, title, messa
     title,
     message
   })), { session, ordered: true });
+  const emailRecipients = type === "booking_created" ? [...uniqueRecipients, booking.customerId] : uniqueRecipients;
+  await queueEmailNotification({ type, recipients: emailRecipients, reference: booking.bookingCode, session });
 }
 
 export async function serializeBooking(booking, viewerRole) {
