@@ -1,6 +1,7 @@
 import EmailNotification from "../models/EmailNotification.js";
 import User from "../models/User.js";
 import Booking from "../models/Booking.js";
+import { emailJsAllowsRecipient, emailJsDemoConfig, isEmailJsDemoSelected, sendEmailJsDemo } from "./emailJsDemo.js";
 
 const routes = {
   customer: "/customer/bookings", provider: "/provider/bookings", admin: "/admin/bookings"
@@ -56,6 +57,7 @@ export function notificationEmailConfig(env = process.env) {
     const url = new URL(env.NOTIFICATION_EMAIL_WEB_ORIGIN || env.PASSWORD_RESET_WEB_ORIGIN || "");
     if (url.protocol !== "https:" && !(env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) return null;
     if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
+    if (isEmailJsDemoSelected(env)) return emailJsDemoConfig("notification", url.origin, env);
     const from = (env.NOTIFICATION_EMAIL_FROM || env.PASSWORD_RESET_FROM || "").trim();
     const key = env.RESEND_API_KEY?.trim();
     return from && key ? { origin: url.origin, from, key } : null;
@@ -93,7 +95,11 @@ export async function queueApplicationEmail({ provider, type, session }) {
   await queueEmailNotification({ type, recipients: [provider.userId, ...admins.map(admin => admin._id)], session });
 }
 
-export async function sendNotificationEmail({ email, message, id }, { from, key }, fetcher = fetch) {
+export async function sendNotificationEmail({ email, message, id }, config, fetcher = fetch) {
+  if (config.transport === "emailjs-demo") {
+    return sendEmailJsDemo({ email, params: { subject: `[DEMO] ${message.subject}`, message: message.text } }, config, fetcher);
+  }
+  const { from, key } = config;
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     redirect: "error",
@@ -122,16 +128,18 @@ export function createEmailProcessor({ Model = EmailNotification, UserModel = Us
     if (!job) return false;
 
     const filter = { _id: job._id, attempts: job.attempts, nextAttemptAt: lease };
-    const finish = (outcome) => Model.updateOne(filter, {
+    const finish = (outcome, selector = filter) => Model.updateOne(selector, {
       $set: { outcome, finishedAt: new Date(clock()) }, $unset: { nextAttemptAt: 1 }
     });
+    const demo = config.transport === "emailjs-demo";
+    let deliveryFilter;
     try {
       const user = await UserModel.findById(job.recipientId).select("email role +googleId +emailVerifiedAt").lean();
       // Public sign-up does not prove mailbox ownership. Linked Google sign-ins
       // and redeemed password resets do; admin addresses are provisioned by operators.
       const verified = user?.role === "admin" || Boolean(user?.googleId || user?.emailVerifiedAt);
       const message = user?.email && verified && formatNotificationEmail(job, user.role, config.origin);
-      if (!message) {
+      if (!message || !emailJsAllowsRecipient(user.email, config)) {
         await finish("skipped");
         return true;
       }
@@ -140,18 +148,25 @@ export function createEmailProcessor({ Model = EmailNotification, UserModel = Us
         await finish("skipped");
         return true;
       }
+      if (demo) {
+        // EmailJS has no documented idempotency key. Record that the attempt has
+        // started before dispatch so a timeout or worker restart cannot send twice.
+        const recorded = await finish("attempted");
+        if (recorded.modifiedCount !== 1) return true;
+        deliveryFilter = { _id: job._id, attempts: job.attempts, outcome: "attempted" };
+      }
       await mailer({ email: user.email, message, id: String(job._id) }, config);
     } catch (error) {
-      if (error.permanent || job.attempts >= maxAttempts) {
+      if (demo || error.permanent || job.attempts >= maxAttempts) {
         logger.warn("ServeHub notification email failed; see delivery provider for details.");
-        await finish("failed");
+        await finish("failed", deliveryFilter);
       } else {
         const delay = 30_000 * 2 ** (job.attempts - 1);
         await Model.updateOne(filter, { $set: { nextAttemptAt: new Date(clock() + delay) } });
       }
       return true;
     }
-    await finish("accepted");
+    await finish("accepted", deliveryFilter);
     return true;
   };
 }
@@ -170,7 +185,7 @@ export function startEmailNotificationWorker() {
     try {
       // Small sequential batches avoid bursts against the mail provider.
       for (let i = 0; i < 20 && await processOne(config); i++) {
-        await new Promise(resolve => setTimeout(resolve, 550));
+        await new Promise(resolve => setTimeout(resolve, config.transport === "emailjs-demo" ? 1_100 : 550));
       }
     } catch {
       console.error("ServeHub notification email worker could not process the queue.");

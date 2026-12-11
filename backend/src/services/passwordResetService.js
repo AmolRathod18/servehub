@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { emailJsAllowsRecipient, emailJsDemoConfig, isEmailJsDemoSelected, sendEmailJsDemo } from "./emailJsDemo.js";
 
 export const resetLifetimeMinutes = 20;
 const publicRoles = ["customer", "provider"];
@@ -13,6 +14,7 @@ export function resetMailConfig(env = process.env) {
     const validProtocol = url.protocol === "https:" ||
       (env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
     if (!validProtocol || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
+    if (isEmailJsDemoSelected(env)) return emailJsDemoConfig("reset", url.origin, env);
     const from = env.PASSWORD_RESET_FROM?.trim();
     const key = env.RESEND_API_KEY?.trim();
     if (!from || !key) return null;
@@ -22,7 +24,11 @@ export function resetMailConfig(env = process.env) {
   }
 }
 
-export async function sendResetEmail({ email, link }, { from, key }, fetcher = fetch) {
+export async function sendResetEmail({ email, link }, config, fetcher = fetch) {
+  if (config.transport === "emailjs-demo") {
+    return sendEmailJsDemo({ email, params: { reset_link: link, expires_minutes: resetLifetimeMinutes } }, config, fetcher);
+  }
+  const { from, key } = config;
   const response = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     redirect: "error",
@@ -52,6 +58,7 @@ export function createPasswordResetService({
   hashPassword = (password) => bcrypt.hash(password, 12)
 } = {}) {
   async function issue(email, config) {
+    if (!emailJsAllowsRecipient(email, config)) return;
     const issuedAt = clock();
     const token = makeToken();
     const digest = hashToken(token);

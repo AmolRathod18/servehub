@@ -8,7 +8,7 @@ const schema = new mongoose.Schema({
   nextAttemptAt: { type: Date, required: true },
   expiresAt: { type: Date, required: true },
   finishedAt: Date,
-  outcome: { type: String, enum: ["accepted", "skipped", "failed"] }
+  outcome: { type: String, enum: ["accepted", "skipped", "failed", "attempted"] }
 }, { timestamps: true });
 
 schema.index({ nextAttemptAt: 1 }, { partialFilterExpression: { nextAttemptAt: { $type: "date" } } });
