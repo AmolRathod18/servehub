@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, ChevronDown, Clock3, LoaderCircle, Plus, RefreshCw, Save, X } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 import "./ProviderBookings.css";
@@ -59,18 +59,35 @@ function getDisplayStatus(booking, now) {
 export default function ProviderBookings() {
   const [bookings, setBookings] = useState([]);
   const location = useLocation();
-  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
   const requestedStatus = params.get("status");
   const status = statuses.find(({ value }) => value === requestedStatus)?.value || "All";
+  const requestedPage = params.get("page");
+  const page = /^[1-9]\d*$/.test(requestedPage ?? "") && Number.isSafeInteger(Number(requestedPage))
+    ? Number(requestedPage) : 1;
   const showAvailability = location.hash === "#availability";
-  function setStatus(value) {
-    setPage(1);
+
+  function navigateBookings(nextStatus, nextPage, replace = false) {
+    const nextParams = new URLSearchParams(location.search);
+    if (nextStatus === "All") nextParams.delete("status");
+    else nextParams.set("status", nextStatus);
+    if (nextPage === 1) nextParams.delete("page");
+    else nextParams.set("page", String(nextPage));
+    const search = nextParams.toString();
     setExpandedBooking(null);
-    setParams(value === "All" ? {} : { status: value });
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace });
+  }
+
+  function setStatus(value) {
+    navigateBookings(value, 1);
+  }
+
+  function setPage(value, replace = false) {
+    navigateBookings(status, value, replace);
   }
   const [loading, setLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState("");
-  const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ pages: 0, total: 0 });
   const [availability, setAvailability] = useState({ timeZone: "UTC", weeklyAvailability: [] });
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
@@ -183,7 +200,7 @@ export default function ProviderBookings() {
           : action === "complete"
             ? "Completion request sent to the customer"
             : "Booking cancelled");
-      if (page > 1 && bookings.length === 1 && status !== "All") setPage(page - 1);
+      if (page > 1 && bookings.length === 1 && status !== "All") setPage(page - 1, true);
       else await loadBookings();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -316,8 +333,9 @@ export default function ProviderBookings() {
           })}
           {(page > 1 || pagination.pages > 1) && <div className="provider-bookings__pagination"><p>Page {page} of {Math.max(pagination.pages, 1)}</p><button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button type="button" className="btn-secondary" disabled={page >= pagination.pages} onClick={() => setPage(page + 1)}>Next</button></div>}
         </div> : <div className="provider-bookings__message">
-          <CalendarDays size={22} aria-hidden="true" /><strong>{status === "All" ? "No bookings yet" : status === "Pending" ? "No pending bookings" : "No matching bookings"}</strong>
-          <p>{status === "All" ? "Customer requests will appear here." : `No results for “${statusLabel}”.`}</p>
+          <CalendarDays size={22} aria-hidden="true" /><strong>{page > 1 ? "No bookings on this page" : status === "All" ? "No bookings yet" : status === "Pending" ? "No pending bookings" : "No matching bookings"}</strong>
+          <p>{page > 1 ? "Return to the first page to see current results." : status === "All" ? "Customer requests will appear here." : `No results for “${statusLabel}”.`}</p>
+          {page > 1 && <button type="button" className="btn-secondary" onClick={() => setPage(1, true)}>Back to first page</button>}
           {status !== "All" && <button type="button" className="btn-secondary" onClick={() => setStatus("All")}>Show all bookings</button>}
         </div>}
     </section>}
