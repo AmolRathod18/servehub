@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -21,7 +21,9 @@ import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
 import api, { getErrorMessage } from "../services/api.js";
 import ServiceSearch from "../components/ServiceSearch.jsx";
-import { CategoryCard, EmptyCatalog, ProviderCard, ServiceCard } from "../components/PublicCatalogCards.jsx";
+import { CatalogSkeleton, ProviderCard } from "../components/PublicCatalogCards.jsx";
+import HomeCategoryShowcase from "../components/HomeCategoryShowcase.jsx";
+import HomeServiceSpotlight from "../components/HomeServiceSpotlight.jsx";
 import "./LandingPage.css";
 
 const steps = [
@@ -70,89 +72,16 @@ const features = [
   }
 ];
 
-function Reveal({ children, className = "", delay = 0 }) {
-  const elementRef = useRef(null);
-
-  useEffect(() => {
-    const element = elementRef.current;
-    if (!element) return undefined;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-      element.classList.add("is-visible");
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        element.classList.add("is-visible");
-        observer.unobserve(element);
-      }
-    }, { threshold: 0.12 });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={elementRef} className={`sh-reveal ${className}`.trim()} style={{ "--reveal-delay": `${delay}ms` }}>
-      {children}
-    </div>
-  );
-}
-
-function SpotlightCarousel({ services }) {
-  const carouselRef = useRef(null);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (services.length < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const timer = window.setInterval(() => {
-      const carousel = carouselRef.current;
-      if (!carousel || carousel.scrollWidth <= carousel.clientWidth) return;
-
-      const card = carousel.querySelector(".sh-catalog-service");
-      const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
-      const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 1;
-      carousel.scrollTo({
-        left: atEnd ? 0 : carousel.scrollLeft + distance,
-        behavior: "smooth",
-      });
-    }, 6000);
-    return () => window.clearInterval(timer);
-  }, [paused, services.length]);
-
-  function move(direction) {
-    const carousel = carouselRef.current;
-    if (!carousel) return;
-    const card = carousel.querySelector(".sh-catalog-service");
-    const distance = card ? card.getBoundingClientRect().width + 18 : carousel.clientWidth;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    carousel.scrollBy({ left: direction * distance, behavior });
-  }
-
-  return (
-    <div
-      className="sh-spotlight"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-      }}
-    >
-      <div className="sh-spotlight__controls">
-        <button type="button" aria-label="Previous featured service" disabled={services.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button>
-        <button type="button" aria-label="Next featured service" disabled={services.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button>
-      </div>
-      <div ref={carouselRef} className="sh-spotlight__track" aria-label="Featured service highlights">
-        {services.map((service) => <ServiceCard key={service.slug} service={service} />)}
-      </div>
-    </div>
-  );
+function Reveal({ children, className = "" }) {
+  return <div className={`sh-reveal ${className}`.trim()}>{children}</div>;
 }
 
 function HeroBackgroundCarousel({ categories }) {
   const slides = categories.filter((category) => category.imageUrl).slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [visibleImage, setVisibleImage] = useState("");
+  const requestedImage = slides[activeIndex % (slides.length || 1)]?.imageUrl;
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
@@ -165,6 +94,17 @@ function HeroBackgroundCarousel({ categories }) {
     motionPreference.addEventListener("change", updateMotionPreference);
     return () => motionPreference.removeEventListener("change", updateMotionPreference);
   }, []);
+
+  // Only fetch the current background. Keep the old image visible while a
+  // new slide downloads instead of flashing the empty background.
+  useEffect(() => {
+    if (!requestedImage || requestedImage === visibleImage) return;
+    const image = new Image();
+    image.fetchPriority = visibleImage ? "low" : "high";
+    image.onload = () => setVisibleImage(requestedImage);
+    image.src = requestedImage;
+    return () => { image.onload = null; };
+  }, [requestedImage, visibleImage]);
 
   useEffect(() => {
     if (slides.length < 2 || paused || prefersReducedMotion) return undefined;
@@ -182,13 +122,7 @@ function HeroBackgroundCarousel({ categories }) {
   return (
     <div className="sh-hero-carousel" role="region" aria-label="Hero background slideshow">
       <div className="sh-hero__backgrounds" aria-hidden="true">
-        {slides.map((category, index) => (
-          <div
-            className={`sh-hero__background-slide${index === activeIndex ? " is-active" : ""}`}
-            key={category.slug}
-            style={{ backgroundImage: `url("${category.imageUrl}")` }}
-          />
-        ))}
+        {visibleImage && <div className="sh-hero__background-slide is-active" style={{ backgroundImage: `url("${visibleImage}")` }} />}
       </div>
       <div className="sh-hero__overlay" aria-hidden="true" />
       {slides.length > 1 && (
@@ -234,9 +168,14 @@ export default function LandingPage() {
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [catalogServices, setCatalogServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState(false);
   const [featuredProviders, setFeaturedProviders] = useState([]);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
   const [recentProviders, setRecentProviders] = useState([]);
+  const [recentLoading, setRecentLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const destination = user
     ? user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider"
     : "/register";
@@ -255,25 +194,23 @@ export default function LandingPage() {
         if (signal.aborted) return;
         setCatalogError(getErrorMessage(error));
         toast.error(getErrorMessage(error));
-      });
+      })
+      .finally(() => { if (!signal.aborted) setCategoriesLoading(false); });
     api.get("/public/services", { params: { sort: "featured", limit: 6 }, signal })
       .then(({ data }) => { if (!signal.aborted) setCatalogServices(data.services); })
-      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+      .catch(() => { if (!signal.aborted) setServicesError(true); })
+      .finally(() => { if (!signal.aborted) setServicesLoading(false); });
     api.get("/public/providers", { params: { featured: true, limit: 3 }, signal })
       .then(({ data }) => { if (!signal.aborted) setFeaturedProviders(data.providers); })
-      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); })
+      .finally(() => { if (!signal.aborted) setFeaturedLoading(false); });
     api.get("/public/providers", { params: { sort: "newest", limit: 3 }, signal })
       .then(({ data }) => { if (!signal.aborted) setRecentProviders(data.providers); })
-      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); });
+      .catch((error) => { if (!signal.aborted) toast.error(getErrorMessage(error)); })
+      .finally(() => { if (!signal.aborted) setRecentLoading(false); });
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const previousBehavior = root.style.scrollBehavior;
-    root.style.scrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    return () => { root.style.scrollBehavior = previousBehavior; };
-  }, []);
 
   return (
     <div className="landing-page">
@@ -286,7 +223,7 @@ export default function LandingPage() {
                 <p className="sh-eyebrow sh-eyebrow--hero"><span /> Local services, trusted expertise</p>
                 <h1 id="hero-title">Find Trusted Professionals for Your Everyday Needs</h1>
                 <p className="sh-hero__description">Discover trusted local service providers and book the right professional with confidence.</p>
-                <ServiceSearch categories={categories} />
+                <ServiceSearch categories={categories} categoriesLoading={categoriesLoading} />
                 <div className="sh-hero__trust">
                   <span><ShieldCheck size={16} /> Approved professionals</span>
                   <span><LockKeyhole size={15} /> Secure booking requests</span>
@@ -319,45 +256,21 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="services" className="sh-services sh-section" aria-labelledby="services-title">
-          <div className="sh-shell">
-            <div className="sh-section-heading sh-section-heading--split">
-              <Reveal>
-                <p className="sh-eyebrow">Bring your skills into focus</p>
-                <h2 id="services-title">One Platform.<br /><span>Many Skills.</span></h2>
-              </Reveal>
-              <Reveal className="sh-section-heading__aside" delay={100}>
-                <p>Whatever your craft, create a profile that brings your services, experience and ambition together.</p>
-                <span>Choose your categories in your provider profile <ArrowDown size={15} /></span>
-                <Link className="sh-inline-link" to="/categories">Explore all categories <ArrowRight size={16} /></Link>
-              </Reveal>
-            </div>
+        <HomeCategoryShowcase categories={categories} loading={categoriesLoading} error={catalogError} />
 
-            {categories.length
-              ? <div className="sh-discovery__grid">{categories.map((category) => <CategoryCard key={category.slug} category={category} compact />)}</div>
-              : <EmptyCatalog title={catalogError ? "Categories couldn't be loaded" : "No service categories published yet"}>{catalogError || "Browse the service catalog while new categories are being prepared."}</EmptyCatalog>}
-            <p className="sh-services__note"><ShieldCheck size={16} /> Applications are submitted for review by the ServeHub admin team.</p>
-          </div>
-        </section>
+        <HomeServiceSpotlight services={catalogServices} loading={servicesLoading} error={servicesError} />
 
-        <section className="sh-public-section sh-public-section--muted" aria-labelledby="featured-services-title">
-          <div className="sh-shell">
-            <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">In the spotlight</p><h2 id="featured-services-title">Explore featured expertise.</h2></div><Link className="sh-inline-link" to="/services">Browse all services <ArrowRight size={16} /></Link></div>
-            {catalogServices.length ? <SpotlightCarousel services={catalogServices} /> : <EmptyCatalog title="No service highlights published yet">Browse categories to explore professional skills and profiles.</EmptyCatalog>}
-          </div>
-        </section>
-
-        {featuredProviders.length > 0 && <section className="sh-public-section" aria-labelledby="featured-professionals-title">
+        {(featuredLoading || featuredProviders.length > 0) && <section className="sh-public-section" aria-labelledby="featured-professionals-title">
           <div className="sh-shell">
             <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">Featured public profiles</p><h2 id="featured-professionals-title">Approved professionals, in focus.</h2></div><Link className="sh-inline-link" to="/professionals">View directory <ArrowRight size={16} /></Link></div>
-            <div className="sh-professional-grid">{featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+            {featuredLoading ? <CatalogSkeleton kind="profiles" label="Loading profiles…" /> : <div className="sh-professional-grid">{featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>}
           </div>
         </section>}
 
-        {recentProviders.length > 0 && <section className="sh-public-section sh-public-section--muted" aria-labelledby="recent-professionals-title">
+        {(recentLoading || recentProviders.length > 0) && <section className="sh-public-section sh-public-section--muted" aria-labelledby="recent-professionals-title">
           <div className="sh-shell">
             <div className="sh-public-section__heading"><div><p className="sh-public-eyebrow">Recently approved</p><h2 id="recent-professionals-title">New professional profiles.</h2></div><Link className="sh-inline-link" to="/professionals?sort=newest">See all profiles <ArrowRight size={16} /></Link></div>
-            <div className="sh-professional-grid">{recentProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+            {recentLoading ? <CatalogSkeleton kind="profiles" label="Loading profiles…" /> : <div className="sh-professional-grid">{recentProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>}
           </div>
         </section>}
 

@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import { durableUploadsEnabled, getDurableUpload, legacyUploadPath } from "../services/uploadStorage.js";
 import {
   buildPublicProviderLocationFilter,
+  buildLocationSuggestion,
   parseCatalogPagination,
   serializePublicProvider
 } from "../services/catalogQueryService.js";
@@ -130,23 +131,48 @@ export async function searchPublicCatalog(req, res, next) {
   }
 }
 
+async function selectedCatalogCategory(categorySlug, serviceSlug) {
+  if (!categorySlug && !serviceSlug) return null;
+  const filter = { active: true, isPublic: true };
+  if (categorySlug) filter.slug = categorySlug;
+  if (serviceSlug) {
+    const service = await ServiceCatalogItem.findOne({ slug: serviceSlug, active: true }).select("category");
+    if (!service) return null;
+    filter._id = service.category;
+  }
+  return ServiceCategory.findOne(filter).select("name");
+}
+
 export async function listPublicLocations(req, res, next) {
   try {
-    const search = escapedRegex(req.query.q);
-    const match = { applicationStatus: "Approved", publicListingEnabled: true };
-    if (search) {
-      match.$or = ["city", "state", "country"].map((field) => ({
-        [field]: { $regex: search, $options: "i" }
-      }));
+    const { q, category, serviceSlug } = req.query;
+    const match = {
+      applicationStatus: "Approved",
+      publicListingEnabled: true,
+      ...buildPublicProviderLocationFilter(q, { prefix: true })
+    };
+    if (category || serviceSlug) {
+      const selected = await selectedCatalogCategory(category, serviceSlug);
+      if (!selected) return res.json({ locations: [] });
+      match.serviceCategories = selected.name;
     }
-    const locations = await Provider.aggregate([
+    const rows = await Provider.aggregate([
       { $match: match },
-      { $match: { city: { $nin: ["", null] } } },
-      { $group: { _id: { city: "$city", state: "$state", country: "$country" } } },
+      { $match: { city: { $type: "string", $ne: "" } } },
+      { $group: {
+        _id: { city: "$city", state: "$state", country: "$country" },
+        serviceLocation: { $first: "$serviceLocation" }
+      } },
       { $sort: { "_id.city": 1, "_id.state": 1 } },
       { $limit: 12 },
-      { $project: { _id: 0, city: "$_id.city", state: "$_id.state", country: "$_id.country" } }
+      { $project: { _id: 0, city: "$_id.city", state: "$_id.state", country: "$_id.country", serviceLocation: 1 } }
     ]);
+    const seen = new Set();
+    const locations = rows.map((row) => buildLocationSuggestion(q, row)).filter((row) => {
+      if (!row?.value || seen.has(row.value.toLowerCase())) return false;
+      seen.add(row.value.toLowerCase());
+      return true;
+    });
     res.json({ locations });
   } catch (error) {
     next(error);
@@ -164,15 +190,13 @@ export async function listPublicProviders(req, res, next) {
     const { page, limit } = parseCatalogPagination(req.query, 12);
     const filter = { applicationStatus: "Approved", publicListingEnabled: true };
     if (req.query.featured === "true") filter.isFeatured = true;
-    const category = String(req.query.category || "").trim();
-    if (category) {
-      const catalogCategory = await ServiceCategory.findOne({ slug: category, active: true, isPublic: true }).select("name");
-      if (!catalogCategory) return res.status(404).json({ message: "Category not found" });
-      filter.serviceCategories = catalogCategory.name;
+    const { category, serviceSlug } = req.query;
+    if (category || serviceSlug) {
+      const selected = await selectedCatalogCategory(category, serviceSlug);
+      if (!selected) return res.status(404).json({ message: "The selected service or category is no longer available." });
+      filter.serviceCategories = selected.name;
     }
-    const locationFilter = buildPublicProviderLocationFilter(req.query.location);
-    if (locationFilter.$or) filter.$or = locationFilter.$or;
-    if (locationFilter.$and) filter.$and = locationFilter.$and;
+    Object.assign(filter, buildPublicProviderLocationFilter(req.query.location));
     const matchingUserIds = await getMatchingUserIds(req.query.query);
     if (matchingUserIds) filter.userId = { $in: matchingUserIds };
 

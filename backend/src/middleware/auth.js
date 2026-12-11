@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { acceptsSessionVersion } from "../services/passwordResetService.js";
 
 export async function authenticate(req, res, next) {
   const authorization = req.headers.authorization;
@@ -11,6 +12,7 @@ export async function authenticate(req, res, next) {
     const payload = jwt.verify(authorization.slice(7), process.env.JWT_SECRET);
     const user = await User.findById(payload.sub);
     if (!user) return res.status(401).json({ message: "Account no longer exists" });
+    if (!acceptsSessionVersion(user, payload)) return res.status(401).json({ message: "Session expired. Sign in again." });
     req.user = user;
     next();
   } catch (error) {

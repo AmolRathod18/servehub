@@ -11,7 +11,7 @@ export default function PublicFooter() {
           <div className="sh-footer__brand">
             <Link to="/" className="sh-brand sh-brand--footer" aria-label="ServeHub home">
               <span className="sh-brand__plate">
-                <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
+                <img className="sh-brand-mark--on-dark" src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
               </span>
               <span className="sh-brand__caption">Provider onboarding</span>
             </Link>

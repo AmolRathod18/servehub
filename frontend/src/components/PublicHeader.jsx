@@ -1,17 +1,43 @@
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function PublicHeader() {
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
   const destination = user ? (user.role === "admin" ? "/admin" : user.role === "customer" ? "/customer/bookings" : "/provider") : "/register";
 
   function closeMenu() {
     setMenuOpen(false);
   }
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [key]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function dismissOutside(event) {
+      if (!navRef.current?.contains(event.target) && !toggleRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+    function dismissOnEscape(event) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setMenuOpen(false);
+      if (navRef.current?.contains(document.activeElement)) toggleRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [menuOpen]);
 
   return (
     <header id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
@@ -19,12 +45,13 @@ export default function PublicHeader() {
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>
             <span className="sh-brand__plate">
-              <img src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
+              <img className="sh-brand-mark--on-dark" src="/brand/servehub-logo.png" alt="ServeHub" width="1000" height="151" />
             </span>
           </Link>
 
           <button
             type="button"
+            ref={toggleRef}
             className="sh-menu-toggle"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
@@ -34,7 +61,7 @@ export default function PublicHeader() {
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
-          <nav id="primary-navigation" className={`sh-nav${menuOpen ? " sh-nav--open" : ""}`} aria-label="Main navigation">
+          <nav ref={navRef} id="primary-navigation" className={`sh-nav${menuOpen ? " sh-nav--open" : ""}`} aria-label="Main navigation">
             <NavLink to="/about" onClick={closeMenu}>About Us</NavLink>
             <NavLink to="/services" onClick={closeMenu}>Services</NavLink>
             <NavLink to="/categories" onClick={closeMenu}>Categories</NavLink>

@@ -19,6 +19,7 @@ export const catalogQueryRules = [
 ];
 
 export const providerQueryRules = [
+  query("serviceSlug").optional({ values: "falsy" }).matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).isLength({ max: 120 }).withMessage("Choose a valid service"),
   query("query").optional().trim().isLength({ max: 100 }).withMessage("Search text must be 100 characters or fewer"),
   query("category").optional({ values: "falsy" }).matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).withMessage("Choose a valid category"),
   query("location").optional().trim().isLength({ max: 100 }).withMessage("Location must be 100 characters or fewer"),
@@ -33,6 +34,8 @@ export const searchQueryRules = [
 ];
 
 export const locationQueryRules = [
+  query("serviceSlug").optional({ values: "falsy" }).matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).isLength({ max: 120 }).withMessage("Choose a valid service"),
+  query("category").optional({ values: "falsy" }).matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).isLength({ max: 120 }).withMessage("Choose a valid category"),
   query("q").optional().trim().isLength({ max: 100 }).withMessage("Location search must be 100 characters or fewer")
 ];
 

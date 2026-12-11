@@ -3,11 +3,9 @@ import { ArrowRight, LoaderCircle, LocateFixed, MapPin, Search } from "lucide-re
 import { useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api.js";
 
-function formatLocation(location) {
-  return [location.city, location.state, location.country].filter(Boolean).join(", ");
-}
+import useLocationSuggestions, { locationEvent, locationKey, locationLabel, locationValue, normalizeLocation, saveLocation } from "../hooks/useLocationSuggestions.js";
 
-export default function ServiceSearch({ compact = false, categories = [] }) {
+export default function ServiceSearch({ compact = false, categories = [], categoriesLoading = false }) {
   const navigate = useNavigate();
   const suggestionsId = useId();
   const locationSuggestionsId = useId();
@@ -20,81 +18,56 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectionError, setSelectionError] = useState("");
-  const [locationQuery, setLocationQuery] = useState(() => localStorage.getItem("servehub_location") || "");
-  const [locations, setLocations] = useState([]);
+  const [locationQuery, setLocationQuery] = useState(() => localStorage.getItem(locationKey) || "");
   const [locationOpen, setLocationOpen] = useState(false);
-  const [locationLoading, setLocationLoading] = useState(false);
-  const [locationError, setLocationError] = useState("");
   const [geoError, setGeoError] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
+  const { locations, loading: locationLoading, error: locationError } = useLocationSuggestions(locationQuery, {
+    open: !compact && locationOpen, category: selectedService?.categorySlug, serviceSlug: selectedService?.serviceSlug
+  });
   const rootRef = useRef(null);
 
   useEffect(() => {
     const text = query.trim();
-    if (text.length < 2) {
+    if (!open || text.length < 2) {
       setSuggestions({ categories: [], services: [] });
       setError("");
       setLoading(false);
       return undefined;
     }
 
-    let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setLoading(true);
-      api.get("/public/search", { params: { q: text } })
+      api.get("/public/search", { params: { q: text }, signal: controller.signal })
         .then(({ data }) => {
-          if (active) {
+          if (!controller.signal.aborted) {
             setSuggestions(data);
             setError("");
           }
         })
         .catch((requestError) => {
-          if (active) setError(getErrorMessage(requestError));
+          if (!controller.signal.aborted) setError(getErrorMessage(requestError));
         })
         .finally(() => {
-          if (active) setLoading(false);
+          if (!controller.signal.aborted) setLoading(false);
         });
     }, 220);
 
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, open]);
 
   useEffect(() => {
-    if (compact) return undefined;
-    const text = locationQuery.trim();
-    if (text.length < 2) {
-      setLocations([]);
-      setLocationError("");
-      setLocationLoading(false);
-      return undefined;
+    function syncLocation(event) {
+      setLocationQuery(normalizeLocation(event.detail?.location));
+      setLocationOpen(false);
     }
-
-    let active = true;
-    const timer = setTimeout(() => {
-      setLocationLoading(true);
-      api.get("/public/locations", { params: { q: text } })
-        .then(({ data }) => {
-          if (active) {
-            setLocations(data.locations);
-            setLocationError("");
-          }
-        })
-        .catch((requestError) => {
-          if (active) setLocationError(getErrorMessage(requestError));
-        })
-        .finally(() => {
-          if (active) setLocationLoading(false);
-        });
-    }, 220);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [compact, locationQuery]);
+    window.addEventListener(locationEvent, syncLocation);
+    return () => window.removeEventListener(locationEvent, syncLocation);
+  }, []);
 
   useEffect(() => {
     function dismiss(event) {
@@ -128,7 +101,8 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
     setSelectedService({
       slug: service.slug,
       label: service.title,
-      categorySlug: service.category.slug
+      categorySlug: service.category.slug,
+      serviceSlug: service.slug
     });
     setQuery(service.title);
     setSelectionError("");
@@ -146,8 +120,7 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
   }
 
   function chooseLocation(value) {
-    setLocationQuery(value);
-    setLocationError("");
+    setLocationQuery(normalizeLocation(value));
     setGeoError("");
     setLocationOpen(false);
   }
@@ -180,7 +153,7 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
       const address = result.address || {};
       const area = address.city || address.town || address.village || address.municipality || address.suburb || address.county;
       if (!area) throw new Error("No nearby area found");
-      chooseLocation([area, address.state, address.country].filter(Boolean).join(", "));
+      chooseLocation([area, address.state].filter(Boolean).join(", "));
     } catch (locationLookupError) {
       if (locationLookupError.code === 1) setGeoError("Location permission was denied. Enter your city or area instead.");
       else if (locationLookupError.code === 3) setGeoError("Could not get your location in time. Enter your city or area instead.");
@@ -208,10 +181,13 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
 
     const params = new URLSearchParams();
     params.set("category", selectedService.categorySlug);
-    params.set("service", selectedService.label);
-    if (locationQuery.trim()) params.set("location", locationQuery.trim());
-    if (locationQuery.trim()) localStorage.setItem("servehub_location", locationQuery.trim());
-    else localStorage.removeItem("servehub_location");
+    if (selectedService.serviceSlug) {
+      params.set("service", selectedService.label);
+      params.set("serviceSlug", selectedService.serviceSlug);
+    }
+    const location = saveLocation(locationQuery);
+    if (location) params.set("location", location);
+    window.dispatchEvent(new CustomEvent(locationEvent, { detail: { location } }));
     setOpen(false);
     setLocationOpen(false);
     navigate(`/professionals?${params.toString()}`);
@@ -329,20 +305,20 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
                 onFocus={() => setLocationOpen(true)}
                 onChange={(event) => {
                   setLocationQuery(event.target.value);
-                  setLocationError("");
                   setGeoError("");
                   setLocationOpen(true);
                 }}
-                placeholder="City or area"
+                maxLength={100}
+                placeholder="Locality, city or PIN code"
               />
               {locationLoading && <LoaderCircle className="animate-spin" size={17} aria-label="Searching locations" />}
-              {locationOpen && locationQuery.trim().length >= 2 && (
+              {locationOpen && normalizeLocation(locationQuery).length >= 2 && (
                 <div id={locationSuggestionsId} className="sh-market-search__suggestions" role="listbox" aria-label="Location suggestions">
                   {locationError ? <p className="sh-search__message sh-search__message--error">{locationError}</p>
-                    : !locationLoading && locations.length === 0 ? <p className="sh-search__message">No listed profiles match yet. You can still search this area.</p>
+                    : !locationLoading && locations.length === 0 ? <p className="sh-search__message">No matching suggestions. You can search what you typed.</p>
                       : locations.map((location) => {
-                        const value = formatLocation(location);
-                        return <button type="button" role="option" aria-selected={value === locationQuery} key={value} onClick={() => chooseLocation(value)}><span>{value}</span><ArrowRight size={15} /></button>;
+                        const value = locationValue(location);
+                        return <button type="button" role="option" aria-selected={value === locationQuery} key={value} onClick={() => chooseLocation(value)}><span>{locationLabel(location)}</span><ArrowRight size={15} /></button>;
                       })}
                 </div>
               )}
@@ -359,12 +335,15 @@ export default function ServiceSearch({ compact = false, categories = [] }) {
           </button>
         </div>
 
-        {categories.length > 0 && (
+        {(categoriesLoading || categories.length > 0) && (
           <div className="sh-market-search__popular">
             <span>Popular searches</span>
-            {categories.slice(0, 4).map((category) => (
-              <button type="button" key={category.slug} aria-pressed={selectedService?.slug === category.slug} onClick={() => chooseCategory(category)}>{category.name}</button>
-            ))}
+            <div className="sh-market-search__popular-items">
+              {categoriesLoading ? [0, 1, 2, 3].map((item) => <i key={item} aria-hidden="true" />)
+                : categories.slice(0, 4).map((category) => (
+                  <button type="button" key={category.slug} aria-pressed={selectedService?.slug === category.slug} onClick={() => chooseCategory(category)}>{category.name}</button>
+                ))}
+            </div>
           </div>
         )}
       </form>

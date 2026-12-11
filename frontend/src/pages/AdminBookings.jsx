@@ -1,5 +1,7 @@
+import AdminPageHeader from "../components/AdminPageHeader.jsx";
 import { useEffect, useState } from "react";
 import { CalendarDays, LoaderCircle, Search } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import api, { getErrorMessage } from "../services/api.js";
 
@@ -26,37 +28,52 @@ function formatBookingDate(booking) {
 export default function AdminBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
+  const [params, setParams] = useSearchParams();
+  const initialStatus = params.get("status");
+  const [status, setStatus] = useState(statuses.includes(initialStatus) ? initialStatus : "All");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ pages: 0, total: 0 });
+  const [filters, setFilters] = useState({ search: "", status, from: "", to: "" });
 
-  async function loadBookings(requestedPage = page) {
+  async function loadBookings(requestedPage = page, activeFilters = filters, signal) {
     setLoading(true);
+    setLoadError("");
     try {
       const params = { page: requestedPage, limit: 12 };
-      if (search.trim()) params.search = search.trim();
-      if (status !== "All") params.status = status;
-      if (from) params.from = from;
-      if (to) params.to = to;
-      const { data } = await api.get("/admin/bookings", { params });
+      if (activeFilters.search) params.search = activeFilters.search;
+      if (activeFilters.status !== "All") params.status = activeFilters.status;
+      if (activeFilters.from) params.from = activeFilters.from;
+      if (activeFilters.to) params.to = activeFilters.to;
+      const { data } = await api.get("/admin/bookings", { params, signal });
+      if (signal?.aborted) return;
       setBookings(data.bookings);
       setPagination(data.pagination);
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      if (!signal?.aborted) setLoadError(getErrorMessage(error));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
-  useEffect(() => { loadBookings(); }, [page]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadBookings(page, filters, controller.signal);
+    return () => controller.abort();
+  }, [page, filters]);
 
   function applyFilters(event) {
     event.preventDefault();
+    if (from && to && from > to) {
+      toast.error("The end date must be on or after the start date.");
+      return;
+    }
     setPage(1);
-    loadBookings(1);
+    setFilters({ search: search.trim(), status, from, to });
+    setParams(status === "All" ? {} : { status }, { replace: true });
   }
 
   async function cancel(booking) {
@@ -72,20 +89,18 @@ export default function AdminBookings() {
   }
 
   return <section>
-    <p className="text-sm font-semibold text-brand">Administration</p>
-    <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Booking management</h1>
-    <p className="mt-2 text-sm text-slate-500">Search bookings, review participant and service details, and monitor status changes.</p>
-    <form className="card mt-6 grid gap-3 md:grid-cols-5" onSubmit={applyFilters}>
-      <label className="form-label md:col-span-2">Search by booking ID, customer, or provider
+    <AdminPageHeader section="Operations" title="Booking management" description="Find bookings, review participant details, and track what needs attention." />
+    <form className="card mt-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-5" onSubmit={applyFilters}>
+      <label className="form-label sm:col-span-2">Search by booking ID, customer, or provider
         <span className="relative mt-1.5 block"><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} /><input className="form-input form-input--with-leading-icon" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} placeholder="Search bookings" /></span>
       </label>
       <label className="form-label">Status<select className="form-input" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select></label>
       <label className="form-label">From date<input className="form-input" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label className="form-label">To date<input className="form-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <button className="btn-primary md:col-span-5 md:justify-self-start" type="submit"><Search size={16} />Apply filters</button>
+      <button className="btn-primary sm:col-span-2 sm:justify-self-start 2xl:col-span-5" type="submit"><Search size={16} />Apply filters</button>
     </form>
-    <div className="mt-5 flex items-center justify-between"><h2 className="font-bold text-ink">{pagination.total} bookings</h2><span className="text-xs text-slate-500">Page {page} of {Math.max(pagination.pages, 1)}</span></div>
-    {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading bookings…</div> : bookings.length ? <div className="mt-4 grid gap-4">
+    <div className="mt-5 flex items-center justify-between"><h2 className="font-bold text-ink">{loading ? "Bookings" : loadError ? "Results unavailable" : `${pagination.total} bookings`}</h2>{!loadError && <span className="text-xs text-slate-500">Page {page} of {Math.max(pagination.pages, 1)}</span>}</div>
+    {loading ? <div className="grid min-h-48 place-items-center text-slate-500"><LoaderCircle className="animate-spin" />Loading bookings…</div> : loadError ? <div className="admin-load-error mt-4" role="alert"><strong>Couldn’t load bookings</strong><p>{loadError}</p><button className="btn-secondary" onClick={() => loadBookings()}>Try again</button></div> : bookings.length ? <div className="mt-4 grid gap-4">
       {bookings.map((booking) => <article key={booking.id} className="card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-wider text-slate-400">{booking.bookingCode}</p><h3 className="mt-1 text-lg font-bold text-ink">{booking.serviceName}</h3><p className="text-sm text-slate-500">{booking.categoryName}</p></div>

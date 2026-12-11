@@ -15,9 +15,7 @@
   width: 172px;
   min-height: 43px;
   align-items: center;
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: #fff;
+  padding-block: 9px;
 }
 
 .portal-admin__logo-plate img {
@@ -122,9 +120,7 @@
   width: 172px;
   min-height: 43px;
   align-items: center;
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: #fff;
+  padding-block: 9px;
 }
 
 .portal-provider__logo-plate img {

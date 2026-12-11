@@ -35,18 +35,20 @@ export function ServiceCard({ service }) {
   );
 }
 
-export function ProviderCard({ provider }) {
+export function ProviderCard({ provider, showServiceArea = false }) {
   const place = [provider.city, provider.state].filter(Boolean).join(", ");
   return (
     <article className="sh-professional-card">
       <Link to={`/professionals/${provider.id}`} className="sh-professional-card__photo" aria-label={`View ${provider.name}'s profile`}>
         {provider.profilePhotoUrl
-          ? <img src={`${import.meta.env.VITE_API_URL || "/api"}${provider.profilePhotoUrl.replace("/api", "")}`} alt="" loading="lazy" />
+          ? <img src={`${import.meta.env.VITE_API_URL || "/api"}${provider.profilePhotoUrl.replace("/api", "")}`} alt="" width="58" height="58" loading="lazy" decoding="async" />
           : <span aria-hidden="true">{provider.name.slice(0, 1).toUpperCase()}</span>}
       </Link>
       <div className="sh-professional-card__body">
         <div className="sh-professional-card__name"><h3><Link to={`/professionals/${provider.id}`}>{provider.name}</Link></h3><BadgeCheck size={17} aria-label="Approved profile" />{provider.isFeatured && <span className="sh-professional-card__featured">Featured</span>}</div>
         <p className="sh-professional-card__location"><MapPin size={14} />{place || provider.serviceLocation || "Location not listed"}</p>
+        {showServiceArea && place && provider.serviceLocation && provider.serviceLocation.toLowerCase() !== place.toLowerCase() &&
+          <p className="sh-professional-card__experience">Service area: {provider.serviceLocation}</p>}
         <div className="sh-professional-card__tags">{provider.serviceCategories.slice(0, 2).map((category) => <span key={category}>{category}</span>)}</div>
         <p className="sh-professional-card__experience">{provider.experience} {provider.experience === 1 ? "year" : "years"} of experience</p>
       </div>
@@ -57,4 +59,15 @@ export function ProviderCard({ provider }) {
 
 export function EmptyCatalog({ title, children }) {
   return <div className="sh-catalog-empty"><strong>{title}</strong><p>{children}</p></div>;
+}
+
+
+export function CatalogSkeleton({ kind = "services", label = "Loading results…" }) {
+  const grid = { profiles: "sh-professional-grid", services: "sh-catalog-service-grid", categories: "sh-catalog-category-grid" }[kind];
+  return <div role="status">
+    <span className="sr-only">{label}</span>
+    <div className={`${grid} sh-catalog-skeleton sh-catalog-skeleton--${kind}`} aria-hidden="true">
+      {[0, 1, 2].map((item) => <div key={item}><i /><i /><i /></div>)}
+    </div>
+  </div>;
 }

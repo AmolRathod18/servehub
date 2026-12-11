@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, FileSearch, LoaderCircle, Users, XCircle } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, FileSearch, LoaderCircle, RefreshCw, AlertCircle, Users, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
+import AdminPageHeader from "../components/AdminPageHeader.jsx";
 import api, { getErrorMessage } from "../services/api.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import "./AdminDashboard.css";
@@ -48,47 +48,65 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errors, setErrors] = useState({ stats: "", review: "" });
+  const [refresh, setRefresh] = useState(0);
+  const [checkedAt, setCheckedAt] = useState(null);
   const totalBookings = stats?.totalBookings ?? 0;
   const bookingSegments = getBookingChartSegments(stats);
 
   useEffect(() => {
-    Promise.all([api.get("/admin/dashboard/stats"), api.get("/admin/providers?status=Pending&limit=5")])
-      .then(([statsResponse, providersResponse]) => {
-        setStats(statsResponse.data);
-        setRecent(providersResponse.data.providers);
-      })
-      .catch((error) => toast.error(getErrorMessage(error)))
-      .finally(() => setLoading(false));
-  }, []);
+    const controller = new AbortController();
+    const config = { signal: controller.signal };
+    setLoading(true);
+    setErrors({ stats: "", review: "" });
+    Promise.allSettled([api.get("/admin/dashboard/stats", config), api.get("/admin/providers?status=Pending&limit=5", config)])
+      .then(([statsResult, reviewResult]) => {
+        if (controller.signal.aborted) return;
+        setErrors({
+          stats: statsResult.status === "rejected" ? getErrorMessage(statsResult.reason) : "",
+          review: reviewResult.status === "rejected" ? getErrorMessage(reviewResult.reason) : ""
+        });
+        if (statsResult.status === "fulfilled") {
+          setStats(statsResult.value.data);
+          setCheckedAt(new Date());
+        } else setStats(null);
+        setRecent(reviewResult.status === "fulfilled" ? reviewResult.value.data.providers : []);
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [refresh]);
 
   return (
     <div className="admin-overview">
-      <div className="admin-overview__heading">
-        <div>
-          <p className="admin-overview__eyebrow">Admin workspace</p>
-          <h1>Dashboard overview</h1>
-          <p className="admin-overview__intro">Monitor provider applications and keep reviews moving.</p>
-        </div>
-        <Link to="/admin/providers?status=Pending" className="admin-overview__queue-link">
-          <span className="admin-overview__queue-icon"><FileSearch size={17} /></span>
-          Review queue
-          <span className="admin-overview__queue-count">{stats?.pendingApplications ?? 0}</span>
-          <ArrowRight size={16} />
-        </Link>
-      </div>
+      <AdminPageHeader section="Operations" title="Dashboard overview" description="Review pending applications, monitor bookings, and manage your service catalog.">
+        {checkedAt && !errors.stats && !loading && <span className="admin-overview__updated">Updated {checkedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>}
+        <button type="button" className="btn-secondary" onClick={() => setRefresh((attempt) => attempt + 1)} disabled={loading}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
+      </AdminPageHeader>
 
       {loading ? (
         <div className="admin-overview__loading"><LoaderCircle className="animate-spin" size={20} />Loading dashboard…</div>
       ) : (
         <>
+          <section className="admin-work-queues" aria-label="Priority work">
+            {[
+              { label: "Provider reviews", count: stats?.pendingApplications, detail: "Applications awaiting a decision", to: "/admin/providers?status=Pending", icon: FileSearch, action: "Open review queue" },
+              { label: "Booking disputes", count: stats?.disputedBookings, detail: "Bookings with a reported issue", to: "/admin/bookings?status=Disputed", icon: AlertCircle, action: "View disputes" }
+            ].map(({ label, count, detail, to, icon: Icon, action }) => (
+              <Link key={label} to={to} className="admin-work-queue">
+                <span className="admin-work-queue__icon"><Icon size={20} aria-hidden="true" /></span>
+                <span><strong>{label}</strong><small>{detail}</small><span className="admin-work-queue__action">{action} <ArrowRight size={15} aria-hidden="true" /></span></span>
+                <span className="admin-work-queue__count" aria-label={count == null ? "Count unavailable" : `${count} items`}>{count?.toLocaleString() ?? "—"}</span>
+              </Link>
+            ))}
+          </section>
+          {errors.stats ? <div className="admin-load-error" role="alert"><strong>Dashboard totals unavailable</strong><p>{errors.stats}</p><button type="button" className="btn-secondary" onClick={() => setRefresh((attempt) => attempt + 1)}>Try again</button></div> : <>
           <div className="admin-overview__stats">
             {cards.map(({ key, label, icon: Icon, tone }) => (
               <article key={key} className={`admin-stat admin-stat--${tone}`}>
                 <div className="admin-stat__top">
                   <span className="admin-stat__icon"><Icon size={19} /></span>
-                  <span className="admin-stat__context">LIVE TOTAL</span>
                 </div>
-                <p className="admin-stat__value">{stats?.[key] ?? 0}</p>
+                <p className="admin-stat__value">{stats?.[key]?.toLocaleString() ?? "—"}</p>
                 <p className="admin-stat__label">{label}</p>
               </article>
             ))}
@@ -149,6 +167,7 @@ export default function AdminDashboard() {
               </div>
             )}
           </section>
+          </>}
 
           <section className="admin-review">
             <div className="admin-review__heading">
@@ -160,7 +179,7 @@ export default function AdminDashboard() {
               <Link to="/admin/providers">Provider directory <ArrowRight size={16} /></Link>
             </div>
 
-            {recent.length ? (
+            {errors.review ? <div className="admin-load-error" role="alert"><strong>Couldn’t load the review queue</strong><p>{errors.review}</p></div> : recent.length ? (
               <div className="admin-review__table-wrap" role="region" aria-label="Recent applications pending review" tabIndex={0}>
                 <table className="admin-review__table">
                   <thead>
@@ -173,7 +192,7 @@ export default function AdminDashboard() {
                           <strong>{provider.userId?.name || "Provider"}</strong>
                           <span>{provider.userId?.email}</span>
                         </td>
-                        <td>{provider.serviceCategories?.join(", ") || "—"}</td>
+                        <td className="admin-review__services">{provider.serviceCategories?.join(", ") || "—"}</td>
                         <td>{provider.submittedAt ? new Date(provider.submittedAt).toLocaleDateString() : "—"}</td>
                         <td><StatusBadge status={provider.applicationStatus} /></td>
                         <td><Link to={`/admin/providers/${provider._id}`}>Review <ArrowRight size={14} /></Link></td>
