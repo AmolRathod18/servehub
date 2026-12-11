@@ -40,7 +40,7 @@ export default function PublicHeader() {
   }, [menuOpen]);
 
   return (
-    <header id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
+    <header className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
       <div className="sh-shell sh-header__inner">
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>

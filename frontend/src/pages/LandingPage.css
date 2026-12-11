@@ -77,13 +77,11 @@
   backdrop-filter: blur(14px);
 }
 
+/* Keep the homepage navigation in view without moving the hero below it. */
 .sh-header--hero {
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: fixed;
+  inset-inline: 0;
   border-bottom-color: rgba(235, 248, 239, 0.18);
-  background: rgba(5, 27, 27, 0.32);
-  box-shadow: none;
 }
 
 .sh-header__inner {

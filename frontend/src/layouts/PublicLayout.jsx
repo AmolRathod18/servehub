@@ -7,7 +7,7 @@ import "../pages/PublicPages.css";
 
 export default function PublicLayout() {
   return (
-    <div className="sh-site">
+    <div id="top" className="sh-site">
       <a className="sh-skip-link" href="#main-content">Skip to content</a>
       <PublicHeader />
       <Suspense fallback={<RouteLoading publicPage />}><Outlet /></Suspense>
