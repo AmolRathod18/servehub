@@ -1,4 +1,4 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, ShieldCheck, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -41,6 +41,20 @@ export default function PublicHeader() {
 
   return (
     <header id="top" className={`sh-header${pathname === "/" ? " sh-header--hero" : ""}`}>
+      <div className="sh-utility">
+        <div className="sh-shell sh-utility__inner">
+          <p className="sh-utility__note">
+            <ShieldCheck size={15} aria-hidden="true" />
+            Find verified local professionals
+          </p>
+          <nav className="sh-utility__links" aria-label="Quick links">
+            <NavLink to="/how-it-works" onClick={closeMenu}>How it works</NavLink>
+            <NavLink to="/become-a-provider" onClick={closeMenu}>
+              Become a provider <ArrowUpRight size={13} aria-hidden="true" />
+            </NavLink>
+          </nav>
+        </div>
+      </div>
       <div className="sh-shell sh-header__inner">
         <div className="sh-header__top">
           <Link to="/" className="sh-brand" aria-label="ServeHub home" onClick={closeMenu}>

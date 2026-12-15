@@ -6,6 +6,17 @@ const publicEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL || "amolrathod5655
 export default function PublicFooter() {
   return (
     <footer className="sh-footer">
+      <svg className="sh-footer__wordmark" aria-hidden="true" focusable="false">
+        <defs>
+          <text id="sh-footer-lettering" x="600" y="168" textAnchor="middle" textLength="1150" lengthAdjust="spacingAndGlyphs">SERVEHUB</text>
+        </defs>
+        <svg className="sh-footer__wordmark--wide" width="100%" height="100%" viewBox="0 29 1200 151" preserveAspectRatio="none">
+          <use href="#sh-footer-lettering" />
+        </svg>
+        <svg className="sh-footer__wordmark--tall" width="100%" height="100%" viewBox="0 0 151 1200" preserveAspectRatio="none">
+          <use href="#sh-footer-lettering" transform="translate(-29 1200) rotate(-90)" />
+        </svg>
+      </svg>
       <div className="sh-shell">
         <div className="sh-footer__main">
           <div className="sh-footer__brand">

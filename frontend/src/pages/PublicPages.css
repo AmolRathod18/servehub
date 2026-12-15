@@ -1378,11 +1378,59 @@
   font-size: 12px;
 }
 
-.sh-footer__email {
-  display: inline-block;
-  margin-top: 10px;
-  color: rgba(229, 244, 234, 0.72);
+.sh-footer .sh-brand__caption {
+  max-width: none;
+  color: #b1cbbf;
   font-size: 10px;
+  line-height: 1.4;
+}
+
+.sh-footer .sh-footer__label {
+  color: #b1cbbf;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.09em;
+}
+
+.sh-footer .sh-footer__brand p,
+.sh-footer .sh-footer__cta p,
+.sh-footer .sh-footer__links a {
+  color: #d3e4dc;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sh-footer .sh-footer__cta-link {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sh-footer .sh-footer__email {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 10px;
+  color: #d3e4dc;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sh-footer .sh-footer__bottom {
+  color: #bdd5c9;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sh-footer .sh-footer__bottom-note {
+  color: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+}
+
+.sh-footer :is(.sh-footer__links a, .sh-footer__cta-link, .sh-footer__email, .sh-footer__bottom a):is(:hover, :focus-visible) {
+  color: var(--sh-lime);
 }
 
 @media (max-width: 1060px) {
